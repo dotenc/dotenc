@@ -94,6 +94,37 @@ afterEach(async () => {
 })
 
 describe("createOnePasswordSshKeyCopy", () => {
+	test("clears exported key bytes when path selection fails", async () => {
+		const candidate = providerCandidate()
+		const originalExport = candidate.exportPrivateKey
+		let exported: Buffer | undefined
+		candidate.exportPrivateKey = async () => {
+			exported = await originalExport?.()
+			if (!exported) throw new Error("Synthetic key export failed")
+			return exported
+		}
+		const writeFile = mock(async () => {})
+
+		try {
+			await expect(
+				createOnePasswordSshKeyCopy(candidate, {
+					mkdir: mock(async () => undefined) as never,
+					chmod: mock(async () => {}) as never,
+					writeFile: writeFile as never,
+					unlink: mock(async () => {}) as never,
+					resolvePath: () => {
+						throw new Error("Synthetic path failure")
+					},
+				}),
+			).rejects.toThrow("Synthetic path failure")
+			expect(exported).toBeDefined()
+			expect(exported?.every((byte) => byte === 0)).toBe(true)
+			expect(writeFile).not.toHaveBeenCalled()
+		} finally {
+			exported?.fill(0)
+		}
+	})
+
 	test("uses a safe fingerprint-backed filename and avoids existing paths", async () => {
 		const home = await makeTemporaryHome()
 		const candidate = providerCandidate()

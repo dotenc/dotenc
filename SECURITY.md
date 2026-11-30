@@ -170,7 +170,8 @@ non-conflicting `~/.ssh/id_<algorithm>_1password_<fingerprint>` file. The SSH
 directory is mode `0700`; the key file is created exclusively with mode `0600`.
 Item titles never become paths, existing files are never overwritten, and a
 failed write removes only a file created by that attempt before continuing with
-locator-only behavior. This opt-in removes future 1Password authorization and
+locator-only behavior. The exported key buffer is cleared on every exit path,
+including path-selection failure. This opt-in removes future 1Password authorization and
 latency for that identity, but expands private-key exposure to persistent local
 storage.
 
@@ -474,6 +475,12 @@ to appear as a recipient in every effective `.env.<name>.enc` layer, and every
 layer to decrypt and authenticate successfully. Unprefixed environments remain
 valid explicit environments—for example, `dotenc run -e alice` continues to
 load an environment genuinely named `alice`.
+
+Legacy public-key aliases are optional hints. `dev` reads at most 64 candidate
+aliases, each from a regular, non-symlink file of at most 64 KiB in a real
+`.dotenc/` directory. Unsafe or excessive aliases are ignored; no alias
+selects or loads a profile. The required `development` environment is handled
+separately.
 
 Migration is explicit:
 
@@ -1022,7 +1029,7 @@ implementation actions in `actions/`, which are thin wrappers around the dotenc
 CLI:
 
 - `actions/setup` installs `@dotenc/cli` through npm. Its default is the exact
-  CLI package version shipped with this repository (`0.15.7`), not npm's
+  CLI package version shipped with this repository (`0.15.8`), not npm's
   mutable `latest` tag. Pin the action ref to a commit when workflows also need
   an immutable action implementation.
 - `actions/run` writes the requested command to a temporary script and executes

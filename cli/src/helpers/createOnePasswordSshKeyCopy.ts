@@ -72,47 +72,45 @@ export async function createOnePasswordSshKeyCopy(
 	}
 
 	const keyBytes = await candidate.exportPrivateKey()
-	let parsedPrivateKey: ReturnType<typeof parseOpenSSHPrivateKey>
 	try {
+		let parsedPrivateKey: ReturnType<typeof parseOpenSSHPrivateKey>
 		try {
 			parsedPrivateKey = crypto.createPrivateKey(keyBytes)
 		} catch {
 			parsedPrivateKey = parseOpenSSHPrivateKey(keyBytes)
 		}
-	} catch (error) {
-		keyBytes.fill(0)
-		throw error
-	}
-	if (
-		!parsedPrivateKey ||
-		getKeyFingerprint(parsedPrivateKey) !== candidate.fingerprint
-	) {
-		keyBytes.fill(0)
-		throw new Error("The retrieved 1Password key fingerprint did not match.")
-	}
-
-	const keyPath = deps.resolvePath(candidate)
-	const keyDirectory = path.dirname(keyPath)
-	let created = false
-	let writeStarted = false
-
-	try {
-		await deps.mkdir(keyDirectory, { recursive: true, mode: 0o700 })
-		await deps.chmod(keyDirectory, 0o700)
-		writeStarted = true
-		await deps.writeFile(keyPath, keyBytes, { flag: "wx", mode: 0o600 })
-		created = true
-		await deps.chmod(keyPath, 0o600)
-		return { name: path.basename(keyPath), path: keyPath }
-	} catch (error) {
-		const errorCode =
-			error instanceof Error ? (error as NodeJS.ErrnoException).code : undefined
-		if (created || (writeStarted && errorCode !== "EEXIST")) {
-			await deps.unlink(keyPath).catch(() => {})
+		if (
+			!parsedPrivateKey ||
+			getKeyFingerprint(parsedPrivateKey) !== candidate.fingerprint
+		) {
+			throw new Error("The retrieved 1Password key fingerprint did not match.")
 		}
-		throw new Error(
-			`Failed to create local 1Password SSH key copy: ${error instanceof Error ? error.message : String(error)}`,
-		)
+
+		const keyPath = deps.resolvePath(candidate)
+		const keyDirectory = path.dirname(keyPath)
+		let created = false
+		let writeStarted = false
+
+		try {
+			await deps.mkdir(keyDirectory, { recursive: true, mode: 0o700 })
+			await deps.chmod(keyDirectory, 0o700)
+			writeStarted = true
+			await deps.writeFile(keyPath, keyBytes, { flag: "wx", mode: 0o600 })
+			created = true
+			await deps.chmod(keyPath, 0o600)
+			return { name: path.basename(keyPath), path: keyPath }
+		} catch (error) {
+			const errorCode =
+				error instanceof Error
+					? (error as NodeJS.ErrnoException).code
+					: undefined
+			if (created || (writeStarted && errorCode !== "EEXIST")) {
+				await deps.unlink(keyPath).catch(() => {})
+			}
+			throw new Error(
+				`Failed to create local 1Password SSH key copy: ${error instanceof Error ? error.message : String(error)}`,
+			)
+		}
 	} finally {
 		keyBytes.fill(0)
 	}

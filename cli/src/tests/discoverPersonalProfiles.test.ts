@@ -223,6 +223,23 @@ describe("discoverPersonalProfiles", () => {
 })
 
 describe("legacy personal profile discovery", () => {
+	test("skips optional legacy hints when aliases exceed the bounded count", async () => {
+		const testDeps = deps({
+			[ROOT]: [],
+			[path.join(ROOT, ".dotenc")]: Array.from(
+				{ length: 65 },
+				(_, index) => `alias${index}.pub`,
+			),
+		})
+		expect(
+			await discoverPossibleLegacyProfiles(
+				{ invocationDir: ROOT, decryptionContext: context },
+				testDeps,
+			),
+		).toEqual([])
+		expect(testDeps.readFile).not.toHaveBeenCalled()
+	})
+
 	test("finds only decryptable legacy layers whose names match public-key aliases", async () => {
 		const testDeps = deps(
 			{
