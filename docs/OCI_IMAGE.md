@@ -44,16 +44,18 @@ Every runtime architecture must pass `scripts/check-image-security.sh` during
 its build. You can rerun the same read-only check on a published image:
 
 ```bash
-docker run --rm --entrypoint sh ghcr.io/dotenc/cli:0.15.6 /usr/local/bin/check-image-security
+docker run --rm --entrypoint sh ghcr.io/dotenc/cli:0.15.7 /usr/local/bin/check-image-security
 ```
 
-Reviewed minimum package versions (2026-11-24):
+Reviewed minimum package versions (2026-11-30):
 
 | Distribution | Packages | Minimum version |
 | --- | --- | --- |
 | Debian 13 | `apt`, `libapt-pkg7.0` | `3.0.4` |
 | Debian 13 | `libc6`, `libc-bin` | `2.41-12+deb13u5` |
 | Debian 13 | `libgssapi-krb5-2`, `libk5crypto3`, `libkrb5-3`, `libkrb5support0` | `1.21.3-5+deb13u2` |
+| Debian 13 | `libzstd1` | `1.5.7+dfsg-1+deb13u1` |
+| Debian 13 | `passwd`, `login.defs` | `1:4.17.4-2+deb13u1` |
 | Debian 13 | `zlib1g` | `1:1.3.dfsg+really1.3.1-1+deb13u1` |
 | Debian 13 | `openssl`, `libssl3t64`, `openssl-provider-legacy` | `3.5.7-1~deb13u3` |
 | Debian 13 | `libpcre2-8-0` | `10.46-1~deb13u3` |
@@ -73,6 +75,8 @@ or continuously updated vulnerability scan. Reassess all OS packages during
 security reviews and raise the floors when new fixes become available.
 
 The November 24 floors follow the [Debian security tracker](https://security-tracker.debian.org/tracker/data/json) and [Alpine 3.24 security database](https://secdb.alpinelinux.org/v3.24/main.json). Fresh package indexes in disposable copies of both published image architectures offered Debian glibc `2.41-12+deb13u5`, krb5 `1.21.3-5+deb13u2`, and Alpine OpenSSL `3.5.9-r1`. Package availability alone does not upgrade an already pulled image. The krb5 advisories include KDC and GSSAPI paths; dotenc uses local SSH key generation rather than a Kerberos service, so a source-package match does not establish a direct CLI exploit path.
+
+The November 30 floors add Debian's [DSA-6657-1](https://security-tracker.debian.org/tracker/DSA-6657-1) backport for [CVE-2026-124851](https://security-tracker.debian.org/tracker/CVE-2026-124851) in `libzstd1`, and [DSA-6661-1](https://security-tracker.debian.org/tracker/DSA-6661-1) for [CVE-2026-135901](https://security-tracker.debian.org/tracker/CVE-2026-135901) in the `shadow` source package. The latter vulnerability is in `newgidmap`, which is absent from the CLI image; installed `passwd` and `login.defs` nevertheless receive the available vendor update. Fresh security indexes inside disposable copies of both published Debian architectures offered the fixed revisions. These are package fixes for rebuilt images, not changes to old pulled images. No direct dotenc path to attacker-controlled zstd decompression or `newgidmap` was found.
 
 The October 5 floors also require Debian's [PCRE2 backport](https://security-tracker.debian.org/tracker/CVE-2026-103111)
 and [Perl update](https://security-tracker.debian.org/tracker/CVE-2026-7017), plus

@@ -30,6 +30,9 @@ case "$ID:$VERSION_ID" in
 		require_debian_version libapt-pkg7.0 '3.0.4'
 		require_debian_version libc6 '2.41-12+deb13u5'
 		require_debian_version libc-bin '2.41-12+deb13u5'
+		require_debian_version libzstd1 '1.5.7+dfsg-1+deb13u1'
+		require_debian_version passwd '1:4.17.4-2+deb13u1'
+		require_debian_version login.defs '1:4.17.4-2+deb13u1'
 		for package in libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0; do
 			require_debian_version "$package" '1.21.3-5+deb13u2'
 		done
