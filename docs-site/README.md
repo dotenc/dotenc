@@ -57,8 +57,7 @@ bootstrap isolation, and diagnostic contracts. It prints only status.
 
 To validate an already installed published JS artifact without changing the
 system CLI, set `DOTENC_DOCS_CLI` to its absolute entrypoint,
-`DOTENC_DOCS_RUNTIME=node`, and `DOTENC_DOCS_PUBLISHED=1`. Published mode excludes
-artifact-scanning checks because CLI 0.14.2 does not contain that command.
+`DOTENC_DOCS_RUNTIME=node`, and `DOTENC_DOCS_PUBLISHED=1`. Both modes run the same workflow and artifact checks.
 
 The link checker validates the combined artifact, including fragments, navigation,
 stylesheets, scripts, and installer links. Review search, mobile navigation,

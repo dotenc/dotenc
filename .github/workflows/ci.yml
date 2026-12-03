@@ -35,7 +35,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.2'
+          bun-version: '1.4.5'
 
       - name: Setup Node.js for the diff action runtime
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -48,6 +48,9 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      - name: Install README demo test dependencies
+        run: bun install --cwd scripts/readme-demos --frozen-lockfile --ignore-scripts
+
       - name: Validate README demos
         run: bun run readme:demos:check
 
@@ -59,6 +62,9 @@ jobs:
           scripts/sync-action-wrappers.sh
           scripts/alpine-package-tool.sh
           scripts/verify-packages-edge.sh
+
+      - name: Validate image security gate
+        run: sh -n scripts/check-image-security.sh && shellcheck -s sh scripts/check-image-security.sh
 
       - name: Validate website
         run: |
@@ -105,7 +111,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.2'
+          bun-version: '1.4.5'
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -127,7 +133,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.2'
+          bun-version: '1.4.5'
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -188,7 +194,7 @@ jobs:
           persist-credentials: false
 
       - name: Build CLI image (${{ matrix.variant }})
-        run: docker build --target "${{ matrix.target }}" -t "${{ matrix.image }}" -f cli/Dockerfile .
+        run: docker build --pull --no-cache --target "${{ matrix.target }}" -t "${{ matrix.image }}" -f cli/Dockerfile .
 
       - name: Verify CLI image (${{ matrix.variant }})
         run: |

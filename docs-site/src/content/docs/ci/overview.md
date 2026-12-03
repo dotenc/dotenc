@@ -78,6 +78,13 @@ dotenc run --strict -e production node app.js
 ### GitHub Actions example
 
 ```yaml
+name: Test
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest

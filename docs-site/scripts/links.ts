@@ -42,12 +42,15 @@ export function rewriteMarkdown(markdown: string, source: string): string {
 	return markdown
 		.split("\n")
 		.map((line) => {
-			const marker = line.match(/^\s*(`{3,}|~{3,})/)
-			if (marker) {
-				fence = fence ? "" : marker[1]
+			const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
+			if (fence) {
+				if (marker?.[1].startsWith(fence) && !marker[2].trim()) fence = ""
 				return line
 			}
-			if (fence) return line
+			if (marker) {
+				fence = marker[1]
+				return line
+			}
 			return line.replace(
 				/\]\(([^\s)]+)\)/g,
 				(_, href: string) => `](${documentationLink(href, source)})`,

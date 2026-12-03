@@ -51,14 +51,16 @@ if you choose a passphrase-protected key, also store
 `DOTENC_PRIVATE_KEY_PASSPHRASE` on Netlify as described below:
 
 ```bash
-ssh-keygen -t ed25519 -f netlify_key -N "" -C "netlify"
+# Keep this shell open until the provider key is stored and the temporary files are removed.
+key_dir="$(mktemp -d)"
+ssh-keygen -t ed25519 -f "$key_dir/netlify_key" -N "" -C "netlify"
 ```
 
 Add the public key to the project and grant only the encrypted environments
 that Netlify should build:
 
 ```bash
-dotenc key add netlify --from-ssh ./netlify_key
+dotenc key add netlify --from-ssh "$key_dir/netlify_key"
 dotenc auth grant production netlify
 git add .dotenc .env.production.enc
 git commit -m "Grant Netlify access to production environment"
@@ -97,7 +99,7 @@ For passphrase-protected keys, use the same settings for
 The value must be the base64-encoded private key file:
 
 ```bash
-base64 < netlify_key | tr -d '\n'
+base64 < "$key_dir/netlify_key" | tr -d '\n'
 ```
 
 `DOTENC_PRIVATE_KEY` with the raw private key text is still supported for
@@ -107,7 +109,8 @@ backwards compatibility, but provider setup should prefer
 After the key is stored on Netlify, delete the local copy:
 
 ```bash
-rm netlify_key netlify_key.pub
+rm "${key_dir:?}/netlify_key" "$key_dir/netlify_key.pub"
+rmdir "$key_dir"
 ```
 
 ### 3. Install dotenc in the project build
@@ -202,8 +205,8 @@ select.
 
 ## References
 
-- [Netlify build configuration](https://docs.netlify.com/configure-builds/overview/)
+- [Netlify build configuration](https://docs.netlify.com/build/configure-builds/overview/)
 - [Netlify build environment variables](https://docs.netlify.com/build/configure-builds/environment-variables/)
 - [Netlify environment variables overview](https://docs.netlify.com/build/environment-variables/overview/)
-- [Netlify Secrets Controller](https://docs.netlify.com/environment-variables/secrets-controller/)
+- [Netlify Secrets Controller](https://docs.netlify.com/build/environment-variables/secrets-controller/)
 - [Netlify file-based configuration](https://docs.netlify.com/build/configure-builds/file-based-configuration/)

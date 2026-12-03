@@ -56,14 +56,16 @@ key; if you choose a passphrase-protected key, also store
 `DOTENC_PRIVATE_KEY_PASSPHRASE` on EAS as described below:
 
 ```bash
-ssh-keygen -t ed25519 -f eas_key -N "" -C "eas"
+# Keep this shell open until the provider key is stored and the temporary files are removed.
+key_dir="$(mktemp -d)"
+ssh-keygen -t ed25519 -f "$key_dir/eas_key" -N "" -C "eas"
 ```
 
 Add the public key to the project and grant only the environments required for
 cloud builds and submissions:
 
 ```bash
-dotenc key add eas --from-ssh ./eas_key
+dotenc key add eas --from-ssh "$key_dir/eas_key"
 dotenc auth grant production eas
 git add .dotenc .env.production.enc
 git commit -m "Grant EAS access to production environment"
@@ -88,7 +90,7 @@ For passphrase-protected keys, use the same settings for
 The value must be the base64-encoded private key file:
 
 ```bash
-base64 < eas_key | tr -d '\n'
+base64 < "$key_dir/eas_key" | tr -d '\n'
 ```
 
 `DOTENC_PRIVATE_KEY` with the raw private key text is still supported for
@@ -98,7 +100,8 @@ backwards compatibility, but provider setup should prefer
 After the key is stored on EAS, delete the local copy:
 
 ```bash
-rm eas_key eas_key.pub
+rm "${key_dir:?}/eas_key" "$key_dir/eas_key.pub"
+rmdir "$key_dir"
 ```
 
 ### 3. Pin the EAS environment in `eas.json`
@@ -357,8 +360,10 @@ passwordless key; if you choose a passphrase-protected key, also store
 `DOTENC_PRIVATE_KEY_PASSPHRASE` in GitHub:
 
 ```bash
-ssh-keygen -t ed25519 -f github_actions_key -N "" -C "github-actions"
-dotenc key add github-actions --from-ssh ./github_actions_key
+# Keep this shell open until the provider key is stored and the temporary files are removed.
+key_dir="$(mktemp -d)"
+ssh-keygen -t ed25519 -f "$key_dir/github_actions_key" -N "" -C "github-actions"
+dotenc key add github-actions --from-ssh "$key_dir/github_actions_key"
 dotenc auth grant production github-actions
 git add .dotenc .env.production.enc
 git commit -m "Grant GitHub Actions access to production environment"
@@ -368,11 +373,15 @@ Store the base64-encoded private key in GitHub as
 `DOTENC_PRIVATE_KEY_BASE64`:
 
 ```bash
-base64 < github_actions_key | tr -d '\n'
+base64 < "$key_dir/github_actions_key" | tr -d '\n'
 ```
 
-If the key is encrypted, also store `DOTENC_PRIVATE_KEY_PASSPHRASE`. Delete the
-temporary private key after storing it.
+If the key is encrypted, also store `DOTENC_PRIVATE_KEY_PASSPHRASE`. After storing the key, remove the temporary files in the same shell.
+
+```bash
+rm "${key_dir:?}/github_actions_key" "$key_dir/github_actions_key.pub"
+rmdir "$key_dir"
+```
 
 `EXPO_TOKEN`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, and other release values can
 live in the encrypted dotenc environment that the GitHub Actions key can
@@ -546,6 +555,6 @@ eas build --platform android --profile production
 - [Expo: Custom build configuration schema](https://docs.expo.dev/custom-builds/schema/)
 - [Expo: EAS Workflows introduction](https://docs.expo.dev/eas/workflows/introduction/)
 - [Expo: EAS Workflows syntax](https://docs.expo.dev/eas/workflows/syntax/)
-- [Expo: EAS Submit](https://docs.expo.dev/submit/introduction/)
+- [Expo: EAS Submit](https://docs.expo.dev/deploy/submit-to-app-stores/)
 - [Expo: Submit to the Google Play Store](https://docs.expo.dev/submit/android/)
 - [Expo: Configure EAS Submit with eas.json](https://docs.expo.dev/submit/eas-json/)

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-ARG BUN_VERSION=1.4.2
+ARG BUN_VERSION=1.4.5
 ARG ALPINE_VERSION=3.24
 
 FROM --platform=$BUILDPLATFORM oven/bun:${BUN_VERSION}-slim AS build-base
@@ -55,8 +55,12 @@ LABEL org.opencontainers.image.title="dotenc CLI (Alpine)" \
 	org.opencontainers.image.version="${DOTENC_VERSION}" \
 	org.opencontainers.image.revision="${VCS_REF}"
 
+COPY scripts/check-image-security.sh /usr/local/bin/check-image-security
+
 RUN set -eux; \
+	apk upgrade --no-cache; \
 	apk add --no-cache ca-certificates openssh-client libstdc++ libgcc; \
+	sh /usr/local/bin/check-image-security; \
 	addgroup -g 10001 -S dotenc; \
 	adduser -u 10001 -S -G dotenc -h /home/dotenc -s /sbin/nologin dotenc; \
 	mkdir -p /workspace; \
@@ -71,7 +75,7 @@ WORKDIR /workspace
 ENTRYPOINT ["dotenc"]
 CMD ["--help"]
 
-FROM debian:bookworm-slim AS runtime
+FROM debian:trixie-slim AS runtime
 
 ARG DOTENC_VERSION=dev
 ARG VCS_REF=unknown
@@ -85,9 +89,13 @@ LABEL org.opencontainers.image.title="dotenc CLI" \
 	org.opencontainers.image.version="${DOTENC_VERSION}" \
 	org.opencontainers.image.revision="${VCS_REF}"
 
+COPY scripts/check-image-security.sh /usr/local/bin/check-image-security
+
 RUN set -eux; \
 	apt-get update; \
+	DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends; \
 	DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates openssh-client; \
+	sh /usr/local/bin/check-image-security; \
 	rm -rf /var/lib/apt/lists/*; \
 	groupadd --gid 10001 dotenc; \
 	useradd --uid 10001 --gid dotenc --create-home --home-dir /home/dotenc --shell /usr/sbin/nologin dotenc; \

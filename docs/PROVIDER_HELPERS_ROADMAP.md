@@ -89,7 +89,7 @@ Shipped local key-source integration:
 
 ### Artifact doctor
 
-Status: implemented; not released. The detailed
+Released in [CLI 0.15.0](https://github.com/dotenc/dotenc/releases/tag/v0.15.0). The detailed
 contract and acceptance checklist are in [the artifact-doctor plan](./plans/artifact-doctor.md).
 
 Command:

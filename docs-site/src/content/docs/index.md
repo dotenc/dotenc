@@ -38,7 +38,7 @@ and private keys out of Git. Revoking access cannot erase secrets someone
 already knows. Read the [security overview](/docs/security/overview/) before
 sharing production access.
 
-These guides target published CLI **0.14.2**. Upcoming functionality is labeled;
-check `dotenc --version` when following a guide on an older installation.
+Check `dotenc --version` to identify your installed release. The
+[command reference](/docs/reference/commands/) lists the CLI version used to generate it.
 
 For text-only access, use the [Markdown index](/docs/llms.txt).

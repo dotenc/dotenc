@@ -17,8 +17,10 @@ Create a dedicated key for GitHub Actions instead of reusing a developer key or
 another provider key:
 
 ```bash
-ssh-keygen -t ed25519 -f github_actions_key -N "" -C "github-actions"
-dotenc key add github-actions --from-ssh ./github_actions_key
+# Keep this shell open until the provider key is stored and the temporary files are removed.
+key_dir="$(mktemp -d)"
+ssh-keygen -t ed25519 -f "$key_dir/github_actions_key" -N "" -C "github-actions"
+dotenc key add github-actions --from-ssh "$key_dir/github_actions_key"
 dotenc auth grant github-actions github-actions
 git add .dotenc .env.github-actions.enc
 git commit -m "Grant GitHub Actions access to CI environment"
@@ -34,11 +36,17 @@ Store the base64-encoded private key in GitHub as
 `DOTENC_PRIVATE_KEY_BASE64`:
 
 ```bash
-base64 < github_actions_key | tr -d '\n'
+base64 < "$key_dir/github_actions_key" | tr -d '\n'
 ```
 
-If the key is encrypted, also store `DOTENC_PRIVATE_KEY_PASSPHRASE`. Delete the
-temporary private key after storing it. `DOTENC_PRIVATE_KEY` with the raw
+If the key is encrypted, also store `DOTENC_PRIVATE_KEY_PASSPHRASE`. After storing the key, remove the temporary files in the same shell.
+
+```bash
+rm "${key_dir:?}/github_actions_key" "$key_dir/github_actions_key.pub"
+rmdir "$key_dir"
+```
+
+`DOTENC_PRIVATE_KEY` with the raw
 private key text remains supported for backwards compatibility, but new
 provider setup should use `DOTENC_PRIVATE_KEY_BASE64`.
 
@@ -193,8 +201,10 @@ or a production deployment key. Grant it only to the environments whose
 semantic diffs reviewers are allowed to see:
 
 ```bash
-ssh-keygen -t ed25519 -f github_diff_key -N "" -C "github-dotenc-diff"
-dotenc key add github-diff --from-ssh ./github_diff_key
+# Keep this shell open until the provider key is stored and the temporary files are removed.
+key_dir="$(mktemp -d)"
+ssh-keygen -t ed25519 -f "$key_dir/github_diff_key" -N "" -C "github-dotenc-diff"
+dotenc key add github-diff --from-ssh "$key_dir/github_diff_key"
 dotenc auth grant production github-diff
 # Repeat `dotenc auth grant <environment> github-diff` only when needed.
 git add .dotenc .env.production.enc
@@ -209,7 +219,7 @@ Base64-encode the private key and send it over standard input to the dedicated
 repository Actions secret `DOTENC_DIFF_PRIVATE_KEY_BASE64`:
 
 ```bash
-base64 < github_diff_key | tr -d '\n' | \
+base64 < "$key_dir/github_diff_key" | tr -d '\n' | \
   gh secret set DOTENC_DIFF_PRIVATE_KEY_BASE64 --app actions
 ```
 
@@ -218,7 +228,14 @@ If the key is passphrase-protected, also save its passphrase as
 below. The action uses the existing dotenc key parser in environment-only mode:
 it requires `DOTENC_PRIVATE_KEY_BASE64` at runtime, ignores the legacy raw-key
 variable, and never scans the runner's `~/.ssh`. Delete the local private-key
-file after the secret has been stored. Repository administrators should rotate
+file after the secret has been stored.
+
+```bash
+rm "${key_dir:?}/github_diff_key" "$key_dir/github_diff_key.pub"
+rmdir "$key_dir"
+```
+
+Repository administrators should rotate
 this key if the workflow, a dependency, or the GitHub secret store may have
 been compromised.
 
@@ -340,7 +357,8 @@ action classifies that variable as changed. Repeated runs can therefore test
 guesses for a base value even though the value, its hash, length, and prefixes
 are never reported. Treat this as a chosen-plaintext equality oracle: grant the
 dedicated diff key only to environments where that signal is acceptable, and
-do not use it for low-entropy secrets whose values could be guessed feasibly.
+do not use it for low-entropy secrets, such as a short shared code or a value
+chosen from a small set, whose values could be guessed feasibly.
 
 The convenient `dotenc/diff-action@v1` wrapper and the implementation `v1` ref
 are moving major-version tags. They are available for consistency with the
@@ -394,13 +412,13 @@ repository, local workflow tests can use `./actions/<name>`.
 ```
 
 The setup action defaults to the exact CLI version shipped with this repository
-(`0.14.2`), not npm's mutable `latest` tag. Override it only when deliberately
+(`0.15.8`), not npm's mutable `latest` tag. Override it only when deliberately
 selecting another release:
 
 ```yaml
 - uses: dotenc/setup-action@v1
   with:
-    version: 0.12.3
+    version: 0.15.8
 ```
 
 ### Run one command

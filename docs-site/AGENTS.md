@@ -14,8 +14,8 @@ mounted at `/docs/` inside the existing GitHub Pages artifact.
   plans or audit evidence through broad content globs.
 - Check examples against the CLI, using disposable identities and an isolated
   home. Capture subprocess output; never expose private keys or decrypted data.
-  Published CLI 0.14.2 does not include artifact scanning: keep upcoming-command
-  notices until a release containing it has been independently verified.
+  Check release claims against the npm gitHead and GitHub tag. Run the same
+  workflow checks against the published CLI and the source revision.
 - Use a neutral docs wordmark and blue accents for links, focus, and the current
   page marker. Keep the original brand symbol. Test local search
   on the built preview: Starlight does not run Pagefind search in development.

@@ -16,7 +16,7 @@ dotenc works in monorepos out of the box. Run `dotenc init` once at the reposito
 
 **Creating, editing, rotating, and deleting environments:**
 
-All `env` write commands operate on the current directory. `cd` to the target directory first:
+Single-environment commands operate on the current directory by default. `cd` to the target directory first:
 
 ```bash
 # Create an environment in a package subdirectory

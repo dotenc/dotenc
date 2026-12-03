@@ -64,7 +64,7 @@ accessible personal profile; pass `--profile alice` when several are accessible.
 ## 5. Commit encrypted configuration
 
 ```bash
-git add .dotenc/alice.pub .env.development.enc .env.personal.alice.enc app.js
+git add .gitattributes .dotenc/alice.pub .env.development.enc .env.personal.alice.enc app.js
 git commit -m "Add encrypted development configuration"
 ```
 

@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.2-slim
+FROM oven/bun:1.4.5-slim
 
 # Install tools needed by tests (ssh-keygen, git, nano)
 RUN apt-get update && apt-get install -y openssh-client git nano && rm -rf /var/lib/apt/lists/*
@@ -10,6 +10,7 @@ RUN chown bun:bun /app
 COPY --chown=bun:bun package.json bun.lock ./
 COPY --chown=bun:bun cli/package.json cli/
 COPY --chown=bun:bun website/package.json website/
+COPY --chown=bun:bun docs-site/package.json docs-site/
 
 USER bun
 

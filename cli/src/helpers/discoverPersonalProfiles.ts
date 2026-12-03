@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs"
+import { constants, existsSync } from "node:fs"
 import fs from "node:fs/promises"
 import path from "node:path"
 import { buildAncestorChain } from "./buildAncestorChain"
@@ -42,9 +42,65 @@ type Deps = {
 	validatePublicKey: typeof validatePublicKey
 }
 
+const MAX_LEGACY_PUBLIC_KEY_BYTES = 64 * 1024
+const MAX_LEGACY_ALIAS_CANDIDATES = 64
+
+export const readLegacyPublicKeyAlias = async (filePath: string) => {
+	const directoryStat = await fs.lstat(path.dirname(filePath), { bigint: true })
+	const pathStat = await fs.lstat(filePath, { bigint: true })
+	if (
+		!directoryStat.isDirectory() ||
+		!pathStat.isFile() ||
+		pathStat.size > BigInt(MAX_LEGACY_PUBLIC_KEY_BYTES)
+	) {
+		throw new Error("Legacy public-key alias must be a bounded regular file.")
+	}
+
+	const handle = await fs.open(
+		filePath,
+		constants.O_RDONLY |
+			(constants.O_NOFOLLOW ?? 0) |
+			(constants.O_NONBLOCK ?? 0),
+	)
+	try {
+		const openedStat = await handle.stat({ bigint: true })
+		if (
+			!openedStat.isFile() ||
+			openedStat.dev !== pathStat.dev ||
+			openedStat.ino !== pathStat.ino ||
+			openedStat.size > BigInt(MAX_LEGACY_PUBLIC_KEY_BYTES)
+		) {
+			throw new Error("Legacy public-key alias changed during inspection.")
+		}
+
+		const input = Buffer.alloc(MAX_LEGACY_PUBLIC_KEY_BYTES + 1)
+		let offset = 0
+		try {
+			while (offset < input.byteLength) {
+				const { bytesRead } = await handle.read(
+					input,
+					offset,
+					input.byteLength - offset,
+					null,
+				)
+				if (bytesRead === 0) break
+				offset += bytesRead
+			}
+			if (offset > MAX_LEGACY_PUBLIC_KEY_BYTES) {
+				throw new Error("Legacy public-key alias exceeds the size limit.")
+			}
+			return input.subarray(0, offset).toString("utf8")
+		} finally {
+			input.fill(0)
+		}
+	} finally {
+		await handle.close().catch(() => {})
+	}
+}
+
 const defaultDeps: Deps = {
 	readdir: (dir) => fs.readdir(dir),
-	readFile: (filePath) => fs.readFile(filePath, "utf-8"),
+	readFile: readLegacyPublicKeyAlias,
 	exists: existsSync,
 	resolveProjectRoot,
 	buildAncestorChain,
@@ -189,29 +245,29 @@ export const discoverPossibleLegacyProfiles = async (
 		)
 		const dotencDir = path.join(projectRoot, ".dotenc")
 		const publicKeyFiles = await deps.readdir(dotencDir)
+		const candidateFiles = publicKeyFiles.filter((fileName) => {
+			if (!fileName.endsWith(".pub")) return false
+			return isPossibleLegacyProfileName(fileName.slice(0, -4))
+		})
+		if (candidateFiles.length > MAX_LEGACY_ALIAS_CANDIDATES) return []
 		const aliases = (
 			await Promise.all(
-				publicKeyFiles
-					.filter((fileName) => fileName.endsWith(".pub"))
-					.map(async (fileName) => {
-						const name = fileName.slice(0, -4)
-						if (!isPossibleLegacyProfileName(name)) {
-							return undefined
-						}
+				candidateFiles.map(async (fileName) => {
+					const name = fileName.slice(0, -4)
 
-						try {
-							const publicKey = deps.parseSpkiPublicKey(
-								await deps.readFile(path.join(dotencDir, fileName)),
-							)
-							if (!deps.validatePublicKey(publicKey).valid) return undefined
-							return {
-								name,
-								fingerprint: deps.getKeyFingerprint(publicKey),
-							}
-						} catch {
-							return undefined
+					try {
+						const publicKey = deps.parseSpkiPublicKey(
+							await deps.readFile(path.join(dotencDir, fileName)),
+						)
+						if (!deps.validatePublicKey(publicKey).valid) return undefined
+						return {
+							name,
+							fingerprint: deps.getKeyFingerprint(publicKey),
 						}
-					}),
+					} catch {
+						return undefined
+					}
+				}),
 			)
 		).filter(
 			(

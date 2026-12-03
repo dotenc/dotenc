@@ -31,7 +31,7 @@ test("repository links resolve to mounted pages and preserved internal reference
 	)
 })
 test("code examples are not rewritten as navigation", () => {
-	const code = "```md\n[example](../SECURITY.md)\n```"
+	const code = "````md\n```md\n[example](../SECURITY.md)\n```\n````"
 	expect(rewriteMarkdown(code, "docs/EXPO_EAS.md")).toBe(code)
 	expect(rewriteMarkdown("[model](../SECURITY.md)", "docs/EXPO_EAS.md")).toBe(
 		"[model](/docs/security/model/)",

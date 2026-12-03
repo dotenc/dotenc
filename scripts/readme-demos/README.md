@@ -12,13 +12,13 @@ updating the lockfile.
 
 ## Prerequisites
 
-- Bun 1.4.2
-- Node 24.21.0 or newer in the 24.x LTS line active on `PATH` (for Terminalizer's native PTY)
+- Bun 1.4.5
+- Node 24.22.3 or newer in the 24.x LTS line active on `PATH` (for Terminalizer's native PTY)
 - WebP tools (`gif2webp` and `webpmux`; installed by Homebrew's `webp` formula)
 - `git`, `ssh-keygen`, `nano`, and `expect`
 - A real terminal/TTY when recording
 
-Install the pinned authoring dependency with Node 24.21.0 or newer in the 24.x LTS line active:
+Install the pinned authoring dependency with Node 24.22.3 or newer in the 24.x LTS line active:
 
 ```bash
 bun install --cwd scripts/readme-demos --frozen-lockfile
@@ -69,5 +69,21 @@ The committed outputs are:
 - Only use the generated temporary SSH keys and obviously fake values.
 - Review recording diffs and inspect every WebP frame before committing.
 - Keep each asset under 3 MiB and within 2200×1200 pixels.
-- Rendering is manual. CI runs the cheap checker, but does not install or run
-  Terminalizer.
+- Rendering is manual. CI installs the frozen tool dependencies with lifecycle scripts
+  disabled and runs the checker; it does not run Terminalizer.
+
+### Dependency security overrides
+
+Electron is pinned to 43.8.13, which incorporates Node 24.22.3 security fixes. The `argparse`
+2.0.1 override removes the unpatched `sprintf-js` dependency from js-yaml 3's
+CLI without replacing Terminalizer's YAML API. `bun run test` exercises the
+legacy argument aliases, conversions and error paths; validate rendering when
+changing either override. These tools are for sanitized local demo assets and
+are not shipped in the CLI package.
+
+The `follow-redirects` 1.16.2 override strips declared sensitive headers on
+redirects to unrelated hosts or less secure protocols, including array-form
+headers, names containing regular-expression metacharacters, and cross-realm
+arrays. It retains those headers on redirects to related subdomains, which
+callers must trust. This override also applies to the separate extension
+publishing toolchain; it is not part of the installed extension or CLI runtime.

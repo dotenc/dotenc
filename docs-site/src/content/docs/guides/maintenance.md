@@ -11,7 +11,7 @@ description: "Updates and integration helpers with dotenc, the Git-native encryp
 dotenc update
 ```
 
-Runs the appropriate update flow for your installation method (Homebrew, Scoop, npm, or manual binary instructions).
+The command detects your installation method. It can run the Homebrew, Scoop, or npm updater, and prints the appropriate upgrade instructions for native Linux packages and standalone binaries.
 
 ### Integration helpers
 

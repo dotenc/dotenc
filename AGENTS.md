@@ -24,6 +24,8 @@ Notes:
 
 - Root workspaces are `cli`, `website`, and `docs-site` (`vscode-extension/` is managed separately).
 - Package versions are independent (`cli/package.json`, `vscode-extension/package.json`, etc.).
+  Scope security releases to the affected package/toolchain; verify whether a
+  patched development dependency is included in the shipped artifact.
 
 ## How (Working Rules)
 
@@ -56,8 +58,8 @@ Bun temp files:
 
 ## Setup / Installs
 
-- Node development/CI baseline: `.node-version` (24.21.0). README demo authoring must use the patched Node 24 line and its compatible native PTY; do not restore the obsolete Node 16 requirement.
-- Bun version: `1.4.2` (verify with `bun --version`; run `bun upgrade` if needed)
+- Node development/CI baseline: `.node-version` (24.22.3). README demo authoring must use the patched Node 24 line and its compatible native PTY; do not restore the obsolete Node 16 requirement.
+- Bun version: `1.4.5` (verify with `bun --version`; use a scoped runtime when host upgrades are outside the task)
 - Commit the root text `bun.lock`; use `bun install --frozen-lockfile` for reproducible verification. Rebuild `actions/diff/dist/index.js` when changing the pinned Bun compiler.
 - Root deps: `bun install`
 - CLI deps: included via root workspace install (or `cd cli && bun install`)
@@ -96,6 +98,8 @@ VS Code extension (`vscode-extension/`):
 - For branding changes, verify the packaged PNG listing icon and the 24x24
   monochrome activity-bar SVG on light and dark themes. Both VS Code Marketplace
   and Open VSX use the same extension assets; website branding is separate.
+  The Marketplace listing PNG must be at most 1024×1024; local VSIX packaging
+  alone does not establish that Marketplace validation will accept it.
 
 Website (`website/`):
 
@@ -108,6 +112,12 @@ Coverage (when requested):
 - Full (includes CLI e2e coverage): `bun run test:coverage:full`
 
 ## Pre-Commit Gate
+
+For security remediation, run the `grok` CLI on the complete uncommitted patch
+before committing. Resolve findings locally, record the reviewed diff and file
+hashes, then consolidate the push. Follow `docs/security/weekly-review.md`.
+Documentation-site PR delivery belongs to its separate workflow; audit and
+report its findings here without managing those merges.
 
 Before committing any CLI changes, all of the following must pass:
 
@@ -126,10 +136,13 @@ Coverage:
 - `cli/README.md` — CLI-focused usage and distribution context
 - `SECURITY.md` — full cryptographic design, threat model, key material handling, and vulnerability reporting
 - `vscode-extension/README.md` — extension behavior, prerequisites, settings
+- `docs/plans/zed-extension.md` — Zed integration requirements and staged plan; native encrypted editing depends on public document/save APIs and a shared CLI revision/atomic-write contract. Task support alone is not native editing support.
 - The official operational skill is maintained separately in `dotenc/skills`; for dotenc development work, inspect and modify this repository directly instead of following consumer workflows from that skill.
 - `scripts/coverage-summary.sh` and `scripts/merge-lcov.ts` — coverage aggregation details
 - `docs/` — implementation references and deep dives (e.g. `docs/NESTING.md`)
 - `docs/plans/artifact-doctor.md` — artifact scanner contract, encoding/compression limits, redaction, and pre-release acceptance checks; keep incomplete scans distinct from successful scans.
+- `docs/security/weekly-review.md` — standing weekly audit, independent Grok review,
+  protected remediation/release and published-artifact verification workflow.
 - `docs/plans/dotenc-doctor.md` — authoritative read-only doctor contract, finding and exit semantics, JSON redaction, and repair boundary.
 - `docs/plans/documentation-site.md` — docs framework decision, GitHub Pages integration, README migration, and skill-link compatibility.
 
@@ -140,5 +153,6 @@ Coverage:
   `actions/setup/action.yml` and
   `actions/wrapper-repos/setup-action/action.yml`; the setup action must not
   default to npm's mutable `latest` tag.
+- The default OCI runtime is Debian 13 Trixie; retain Bookworm package-install compatibility tests separately. OCI builds must refresh distribution packages and pass `scripts/check-image-security.sh`; see `docs/OCI_IMAGE.md` for package floors and vendor-backport limitations.
 - Validate both JS entrypoint (`dist/cli.js`) and compiled binary when changing CLI build/packaging behavior.
 - Verify releases against the merged commit: npm `gitHead`, the GitHub release tag, and checksum-matched published binaries. A successful merge alone does not confirm publication.

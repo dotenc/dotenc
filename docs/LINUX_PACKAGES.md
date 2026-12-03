@@ -1,12 +1,12 @@
 # Official Linux Package Repositories
 
 > [!IMPORTANT]
-> **Production status (2026-07-20):** the first signed publication, `v0.12.1`,
+> **Launch record (2026-07-20):** the first signed publication, `v0.12.1`,
 > completed in [release run 29770950512](https://github.com/dotenc/dotenc/actions/runs/29770950512)
 > after [protected non-publishing validation 29770478145](https://github.com/dotenc/dotenc/actions/runs/29770478145).
 > APT, RPM, and APK are public on both supported architectures, and
-> [`dotenc-bin 0.12.1-1`](https://aur.archlinux.org/packages/dotenc-bin) is
-> public in AUR. Clean public installs passed on Debian Bookworm, AlmaLinux 9,
+> [`dotenc-bin 0.12.1-1`](https://aur.archlinux.org/packages/dotenc-bin) was
+> published in AUR. Clean public installs passed on Debian Bookworm, AlmaLinux 9,
 > and Alpine 3.22 for both amd64 and arm64.
 
 This document is the operator and security runbook for the official dotenc

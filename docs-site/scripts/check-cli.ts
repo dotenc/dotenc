@@ -26,7 +26,6 @@ const env: NodeJS.ProcessEnv = {
 	HOME: home,
 	XDG_CONFIG_HOME: join(home, ".config"),
 	XDG_CACHE_HOME: join(home, ".cache"),
-	DOTENC_SKIP_UPDATE_CHECK: "1",
 	NO_COLOR: "1",
 	GIT_CONFIG_NOSYSTEM: "1",
 	GIT_CONFIG_GLOBAL: "/dev/null",
@@ -296,23 +295,21 @@ try {
 		dotenc(["doctor", "--all", "--profile", "alice", "--json"], { status: 2 }),
 	)
 	verify(invalid.exitCode === 2, "doctor invalid invocation")
-	if (process.env.DOTENC_DOCS_PUBLISHED !== "1") {
-		const artifacts = join(sandbox, "artifacts")
-		mkdirSync(artifacts)
-		writeFileSync(join(artifacts, "app.js"), "console.log('public example')")
-		verify(
-			JSON.parse(dotenc(["doctor", "artifacts", artifacts, "--json"]))
-				.exitCode === 0,
-			"clean artifact scan",
-		)
-		writeFileSync(join(artifacts, ".env"), "EXAMPLE=not-a-real-secret\n")
-		verify(
-			JSON.parse(
-				dotenc(["doctor", "artifacts", artifacts, "--json"], { status: 1 }),
-			).exitCode === 1,
-			"artifact plaintext detection",
-		)
-	}
+	const artifacts = join(sandbox, "artifacts")
+	mkdirSync(artifacts)
+	writeFileSync(join(artifacts, "app.js"), "console.log('public example')")
+	verify(
+		JSON.parse(dotenc(["doctor", "artifacts", artifacts, "--json"]))
+			.exitCode === 0,
+		"clean artifact scan",
+	)
+	writeFileSync(join(artifacts, ".env"), "EXAMPLE=not-a-real-secret\n")
+	verify(
+		JSON.parse(
+			dotenc(["doctor", "artifacts", artifacts, "--json"], { status: 1 }),
+		).exitCode === 1,
+		"artifact plaintext detection",
+	)
 	console.log(
 		`Passed ${checks} documentation checks against ${process.env.DOTENC_DOCS_PUBLISHED === "1" ? "published CLI" : "source CLI"}. No fixture secrets or keys logged.`,
 	)

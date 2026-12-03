@@ -15,12 +15,12 @@ description: "How dotenc works with dotenc, the Git-native encrypted environment
 
 By default, filesystem SSH private keys stay in `~/.ssh/` and dotenc reads them
 in place. A persistent passwordless or 1Password-backed local copy is created
-only through the explicitly confirmed opt-in flows documented below; provider
+only through the explicitly confirmed opt-in flows described in [passphrase-protected keys](/docs/guides/passphrases/) and [1Password](/docs/guides/1password/); provider
 keys otherwise enter dotenc process memory only for the current operation.
 
 ### Project Structure
 
-After setup, your project will look like:
+A project with two recipients and a production environment might look like this:
 
 ```plaintext
 .

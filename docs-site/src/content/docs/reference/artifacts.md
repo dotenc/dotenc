@@ -3,11 +3,7 @@ title: "Scan deployment artifacts"
 description: "Scan deployment artifacts with dotenc, the Git-native encrypted environment CLI."
 ---
 
-:::caution[Not in CLI 0.14.2]
-This command is merged on `main` but is not included in the published CLI
-`0.14.2`. The examples below describe the upcoming release. Check
-`dotenc doctor artifacts --help` before using them.
-:::
+Available since [CLI 0.15.0](https://github.com/dotenc/dotenc/releases/tag/v0.15.0).
 
 ## Scan deployment artifacts
 
@@ -50,6 +46,9 @@ report.
 Gzip (`.gz` or gzip magic bytes) and Brotli (`.br`) assets are also inspected
 in memory. Decompression is limited to 16 MiB of compressed input and 32 MiB
 of expanded output per file; both count toward the 512 MiB scan budget.
+Brotli decoding requires a runtime with the patched decoder. If it is unavailable,
+the scanner skips Brotli files and reports an incomplete scan (exit `2`). Use
+the current standalone binary or a patched Node.js runtime.
 Recognized unsupported archives (including ZIP and tar), nested compression,
 malformed compressed files, and exceeded limits return exit `2`. Scan an
 unpacked build directory before packaging; the command never extracts files.

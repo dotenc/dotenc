@@ -51,14 +51,16 @@ if you choose a passphrase-protected key, also store
 `DOTENC_PRIVATE_KEY_PASSPHRASE` on Vercel as described below:
 
 ```bash
-ssh-keygen -t ed25519 -f vercel_key -N "" -C "vercel"
+# Keep this shell open until the provider key is stored and the temporary files are removed.
+key_dir="$(mktemp -d)"
+ssh-keygen -t ed25519 -f "$key_dir/vercel_key" -N "" -C "vercel"
 ```
 
 Add the public key to the project and grant only the encrypted environments
 that Vercel should build:
 
 ```bash
-dotenc key add vercel --from-ssh ./vercel_key
+dotenc key add vercel --from-ssh "$key_dir/vercel_key"
 dotenc auth grant production vercel
 git add .dotenc .env.production.enc
 git commit -m "Grant Vercel access to production environment"
@@ -95,7 +97,7 @@ For passphrase-protected keys, use the same settings for
 The value must be the base64-encoded private key file:
 
 ```bash
-base64 < vercel_key | tr -d '\n'
+base64 < "$key_dir/vercel_key" | tr -d '\n'
 ```
 
 `DOTENC_PRIVATE_KEY` with the raw private key text is still supported for
@@ -105,7 +107,8 @@ backwards compatibility, but provider setup should prefer
 After the key is stored on Vercel, delete the local copy:
 
 ```bash
-rm vercel_key vercel_key.pub
+rm "${key_dir:?}/vercel_key" "$key_dir/vercel_key.pub"
+rmdir "$key_dir"
 ```
 
 ### 3. Install dotenc in the project build

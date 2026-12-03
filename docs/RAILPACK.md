@@ -23,7 +23,7 @@ Runtime decryption is the recommended path for server applications. Add a
     "inputs": [
       "...",
       {
-        "image": "ghcr.io/dotenc/cli:0.10.0",
+        "image": "ghcr.io/dotenc/cli:0.15.8",
         "include": ["/usr/local/bin/dotenc"]
       }
     ],
@@ -53,7 +53,7 @@ it executable:
 #!/usr/bin/env sh
 set -eu
 
-environment="${DOTENC_ENVIRONMENT:-production}"
+environment="${DOTENC_ENVIRONMENT:?set the environment for this deployment}"
 exec dotenc run --strict -e "$environment" "$@"
 ```
 
@@ -67,7 +67,7 @@ Then use the wrapper as the start command:
     "inputs": [
       "...",
       {
-        "image": "ghcr.io/dotenc/cli:0.10.0",
+        "image": "ghcr.io/dotenc/cli:0.15.8",
         "include": ["/usr/local/bin/dotenc"]
       }
     ],
@@ -99,7 +99,7 @@ existing build command and replace `<build-command>` below:
       "inputs": [
         "...",
         {
-          "image": "ghcr.io/dotenc/cli:0.10.0",
+          "image": "ghcr.io/dotenc/cli:0.15.8",
           "include": ["/usr/local/bin/dotenc"]
         }
       ],
@@ -157,4 +157,4 @@ the deployment.
 - [Railpack configuration file](https://railpack.com/config/file/)
 - [Railpack secrets](https://railpack.com/architecture/secrets)
 - [Railpack image layers](https://railpack.com/config/file/#image-layer)
-- [Railpack on Coolify](https://coolify.io/docs/applications/build-packs/railpack)
+- [Railpack on Coolify](https://coolify.io/docs/applications/builds/railpack)

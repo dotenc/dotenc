@@ -170,7 +170,8 @@ non-conflicting `~/.ssh/id_<algorithm>_1password_<fingerprint>` file. The SSH
 directory is mode `0700`; the key file is created exclusively with mode `0600`.
 Item titles never become paths, existing files are never overwritten, and a
 failed write removes only a file created by that attempt before continuing with
-locator-only behavior. This opt-in removes future 1Password authorization and
+locator-only behavior. The exported key buffer is cleared on every exit path,
+including path-selection failure. This opt-in removes future 1Password authorization and
 latency for that identity, but expands private-key exposure to persistent local
 storage.
 
@@ -279,6 +280,14 @@ not a physical-erasure guarantee.
 | Temporary plaintext files | `0o600` | Best-effort overwrite before deletion; no physical-erasure guarantee |
 | `.env.*.enc` files | Default umask | Encrypted; safe to be world-readable |
 | `.dotenc/*.pub` files | Default umask | Public keys; intentionally public |
+
+Encrypted environment reads reject a symbolic link in the final file component
+and compare the opened file's device and inode with the inspected path. This
+prevents a project-controlled `.env.*.enc` symlink from selecting a valid
+same-named envelope outside the project during `run` or `dev`. The `textconv`
+raw-content fallback applies the same bounded file-open guard before emitting
+content. Directory ancestors remain part of the caller's filesystem trust
+boundary.
 
 The operating system's resolved home directory is the trust anchor for home
 configuration. dotenc rejects a symlink or non-standard file at the managed
@@ -467,6 +476,12 @@ layer to decrypt and authenticate successfully. Unprefixed environments remain
 valid explicit environments—for example, `dotenc run -e alice` continues to
 load an environment genuinely named `alice`.
 
+Legacy public-key aliases are optional hints. `dev` reads at most 64 candidate
+aliases, each from a regular, non-symlink file of at most 64 KiB in a real
+`.dotenc/` directory. Unsafe or excessive aliases are ignored; no alias
+selects or loads a profile. The required `development` environment is handled
+separately.
+
 Migration is explicit:
 
 ```bash
@@ -610,6 +625,15 @@ fragmentation, mixed/nested encodings, encryption, unsupported transformations,
 and unknown containers can evade it and require provider-specific review.
 
 Gzip is identified by suffix or magic bytes, and Brotli by `.br` suffix.
+Before Brotli decoding, the scanner requires the runtime error constant
+`BROTLI_DECODER_ERROR_FORMAT_BLOCK_SWITCH` added with the CVE-2026-111497 fix
+(Node22.23.4/24.22.1/26.12.1 and Bun1.4.4). This capability check recognizes
+vendor backports that expose the fix without relying on a version string. A
+runtime without that marker skips Brotli decoding and reports an incomplete
+scan (exit`2`); gzip/plain-file scanning continues. Byte limits alone do not
+protect against native decoder memory corruption. Use a patched runtime or
+scan unpacked assets. This does not gate ordinary run/dev commands or change
+the informational npm OpenSSL notice.
 Decompression uses the runtime's bounded zlib APIs in memory, with at most
 16 MiB compressed input and 32 MiB expanded output per file, also bounded by
 the remaining overall byte budget. Raw and expanded bytes both count toward
@@ -951,7 +975,8 @@ order, verification, and recovery procedures are documented in
 ## OCI Image Trust Model
 
 The `ghcr.io/dotenc/cli` image packages the compiled standalone CLI for Linux
-container environments. Debian/glibc and Alpine/musl variants contain the
+container environments. From CLI 0.15.1, the default image uses Debian 13
+Trixie/glibc; an Alpine/musl variant is also available. Both contain the
 `dotenc` binary, `ca-certificates`, and `openssh-client`. The Alpine variant also
 contains `libstdc++` and `libgcc`, which its Bun-compiled musl binary requires.
 Neither variant includes Node.js, Bun, npm, provider CLIs, application runtimes,
@@ -962,6 +987,11 @@ Security properties:
 - **Release-built image** — the image is built from `cli/Dockerfile` by the
   release workflow after CLI version bumps or an authorized image-only manual
   dispatch.
+- **Distribution updates** — CI and release builds refresh base images and OS
+  packages, then enforce the reviewed package floors in
+  `scripts/check-image-security.sh`. This targeted gate is not a complete OS
+  vulnerability scan; see [OCI image security](docs/OCI_IMAGE.md#security-maintenance)
+  for sources and remaining vendor limitations.
 - **Variant separation** — default tags contain the glibc binary; `-alpine`
   tags contain the musl binary. Copy only the variant matching the application
   image's libc.
@@ -999,7 +1029,7 @@ implementation actions in `actions/`, which are thin wrappers around the dotenc
 CLI:
 
 - `actions/setup` installs `@dotenc/cli` through npm. Its default is the exact
-  CLI package version shipped with this repository (`0.14.2`), not npm's
+  CLI package version shipped with this repository (`0.15.8`), not npm's
   mutable `latest` tag. Pin the action ref to a commit when workflows also need
   an immutable action implementation.
 - `actions/run` writes the requested command to a temporary script and executes
@@ -1136,20 +1166,49 @@ provider-specific runbook for that provider's own runner.
 
 ## Build Runtime
 
-Development, CI, container builds, and standalone compilation pin Bun 1.4.2.
+Development, CI, container builds, and standalone compilation pin Bun 1.4.5.
 The root text `bun.lock` records the dependency graph for reproducible installs.
 Standalone releases embed the Bun runtime used at compilation; updating the
 build pin does not update binaries already installed by users. Those receive
 the new runtime only through a newly built dotenc release. npm installations
 run on the user-provided Node.js runtime, which must be kept patched separately.
 
+### npm runtime security notice
+
+On npm installations with home configuration available, `dotenc dev` warns
+once per affected OpenSSL version
+reported by the running Node.js runtime about the certificate-processing
+advisory [CVE-2026-35189](https://openssl-library.org/news/secadv/20260929.txt).
+The warning is informational: it does not block commands or the optional update
+check. Node's `process.versions.openssl` is used because `openssl version` may
+report a different system library. Vendor backports can retain an older
+upstream version, so the notice asks users to check their runtime vendor's status.
+Bun uses BoringSSL and is excluded from this OpenSSL-specific notice. On Windows,
+secure home-configuration persistence is unavailable, so both the automatic update
+check and this notice are skipped. If a configuration write fails on other platforms,
+the OpenSSL notice is skipped; update checks and command execution still continue.
+If reading existing configuration fails, notification bookkeeping does not
+write a replacement configuration, preserving existing preferences.
+
+The optional update check makes an HTTPS request to the npm registry; the
+advisory describes memory pressure from crafted certificates during TLS
+handshakes. This is a potential runtime exposure, not evidence of an attack on
+dotenc or a flaw in its encrypted-file format. dotenc's encryption workflow
+does not use DTLS, QUIC, CMP, or SM2 signing. npm installation, explicit updates,
+provider CLIs, and programs launched through `run`/`dev` also depend on their own
+runtimes. Neither a notice nor a dotenc update patches the user's Node or OS.
+
 ### Node.js authoring runtime
 
 CI and publication Node steps use the reviewed `.node-version` baseline
-(24.21.0). README demo authoring requires Node 24.21.0 or a newer 24.x patch
+(24.22.3). README demo authoring requires Node 24.22.3 or a newer 24.x patch
 and a compatible native PTY. This replaces the obsolete Node 16 authoring
 requirement. npm users supply and patch their own Node.js runtime; this build
 pin does not upgrade that runtime or the Node runtime hosted by GitHub Actions.
+The [November 2026 Node security release](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases)
+fixes server-side HTTP/2, HTTPS, TLS and proxy-error issues. dotenc does not
+start an HTTP/TLS server; no direct server exploit path was found in the CLI.
+The updated authoring pin does not patch older Node installations used for npm.
 
 ## Known Limitations
 
@@ -1181,7 +1240,15 @@ package. Audit the repository root, `vscode-extension/`, and
 manifests enforce compatible patched versions for known vulnerable transitive
 dependencies. Reassess these constraints with upstream fixes instead of removing
 them solely because the root audit is clean. Electron's embedded browser runtime
-also requires upstream release review beyond npm advisories.
+also requires upstream release review beyond npm advisories. The separate tool
+lockfiles pin `follow-redirects` 1.16.2 to strip sensitive headers on redirects
+to unrelated hosts or less secure protocols, including array-form headers,
+custom sensitive-header names and cross-realm arrays. The library retains these
+headers on redirects to related subdomains, which callers must trust. The
+publishing toolchain also overrides affected `glob`, `minimatch` and `qs`
+versions. Package and test runs cover ordinary tooling compatibility; the
+synthetic redirect test exercises the sensitive-header guard. These dependencies
+are not included in the installed extension or CLI runtime.
 
 ### CI dependency verification
 

@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import cliPackage from "../../cli/package.json"
 import { rewriteMarkdown } from "./links"
 import { commands, sources } from "./sources"
 
@@ -40,9 +41,8 @@ try {
 		XDG_CONFIG_HOME: home,
 		XDG_CACHE_HOME: home,
 		NO_COLOR: "1",
-		DOTENC_SKIP_UPDATE_CHECK: "1",
 	}
-	let reference = `---\ntitle: Command reference\ndescription: Flags and arguments generated from the dotenc CLI.\nslug: reference/commands\neditUrl: https://github.com/dotenc/dotenc/edit/main/cli/src/program.ts\n---\n\nThis reference is generated from the CLI source in this revision. Run\n\`dotenc --version\` and \`dotenc <command> --help\` to check your installation.\nThe latest published release at this migration is **0.14.2**.\n\n:::caution[Upcoming command]\n\`doctor artifacts\` is merged on main but is not in published CLI 0.14.2.\nThe doctor help below includes that upcoming subcommand.\n:::\n\nHidden machine-use commands are included for integrations. Decryption and\ntextconv write plaintext: capture their output inside a local process and never\nforward it to an agent conversation or log. See [agent workflows](/docs/integrations/agents/).\n\n`
+	let reference = `---\ntitle: Command reference\ndescription: Flags and arguments generated from the dotenc CLI.\nslug: reference/commands\neditUrl: https://github.com/dotenc/dotenc/edit/main/cli/src/program.ts\n---\n\nThis reference is generated from the CLI source in this revision. Run\n\`dotenc --version\` and \`dotenc <command> --help\` to check your installation.\nCLI source version: **${cliPackage.version}**.\n\nHidden machine-use commands are included for integrations. Decryption and\ntextconv write plaintext: capture their output inside a local process and never\nforward it to an agent conversation or log. See [agent workflows](/docs/integrations/agents/).\n\n`
 	for (const args of commands) {
 		const result = spawnSync(
 			process.execPath,
@@ -74,7 +74,7 @@ rmSync(markdownRoot, { recursive: true, force: true })
 const index: string[] = [
 	"# dotenc documentation",
 	"",
-	"Docs for CLI 0.14.2; upcoming commands are labeled on their pages.",
+	`Command reference generated from CLI ${cliPackage.version}.`,
 	"",
 ]
 function exportMarkdown(directory: string, prefix = "") {

@@ -21,7 +21,8 @@ in `.pub` is not enough to identify the format: a raw OpenSSH
 `ssh-ed25519 ...` line from `~/.ssh/id_ed25519.pub` is not accepted by this CLI.
 Use the PEM public key produced by dotenc.
 
-An existing authorized teammate imports that public key and grants access:
+An authorized teammate saves the received PEM as `alice.pub` in the clone root,
+checks its fingerprint with Alice over a trusted channel, then imports it:
 
 ```bash
 git checkout -b grant-alice-key
@@ -47,11 +48,13 @@ dotenc auth purge john --yes
 This resolves John's alias to its key fingerprint, preflights every environment,
 revokes and re-encrypts every affected environment, verifies the fingerprint is
 gone everywhere, and only then removes every `.pub` alias for that same key.
-Then, commit your changes:
+Review the paths reported by `git status --short` and stage only the encrypted
+files and deleted aliases affected by the purge. For example:
 
 ```bash
 git checkout -b offboard-john
-git add .
+git status --short
+git add -u -- .dotenc/john.pub .env.development.enc .env.test.enc
 git commit -m "Offboard John from all environments"
 git push origin offboard-john
 ```
@@ -70,7 +73,7 @@ If you only want to remove the key file without revoking environment access, use
 dotenc key remove john
 ```
 
-This removes the `.pub` file only. Access to encrypted environments is left intact until you run `auth purge`.
+This removes the `.pub` file only. Recipients in existing ciphertext keep access. To offboard someone, run `auth purge` while their alias is still present.
 
 ### Listing access
 

@@ -80,4 +80,12 @@ the wrapped child command starts.
 
 ### Update checks
 
-The CLI checks for new versions when you run `dotenc dev` and prints a notification when an update is available.
+In CLI 0.15.8, `dotenc dev` checks for a newer release on supported installs.
+The check can also run when output is piped. Native Linux packages use their
+package manager for updates. Windows skips the automatic check because the CLI
+cannot safely persist its home configuration there.
+
+On npm installations, `dev` can also show a one-time notice about the OpenSSL
+version bundled with Node.js. Check your runtime vendor for backported fixes.
+Use `dotenc run --strict -e <environment> <command>` in CI to select an
+environment explicitly. The `run` command performs no automatic update check.

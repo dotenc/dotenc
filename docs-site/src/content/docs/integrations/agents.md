@@ -34,6 +34,9 @@ dotenc env list --json
 Doctor is offline and read-only. `whoami` may consult 1Password and prompt for
 authorization. Check local help before assuming a flag exists on an older CLI.
 
+For automation, use `dotenc run --strict -e <environment> <command>`. It
+performs no automatic update check.
+
 ## Edit without exposing plaintext
 
 The machine interfaces are `dotenc env decrypt <environment> --json` and

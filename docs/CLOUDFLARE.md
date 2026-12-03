@@ -56,7 +56,7 @@ Put only values required by the build in these environments. Runtime-only
 credentials belong in Cloudflare runtime secrets and must not be copied into a
 build environment. For static sites, the generic path in this runbook supports
 only values that are safe to publish. A private build-only credential requires
-a project-specific artifact scanner as described under Direct Upload; without
+an artifact scan as described under Direct Upload; without
 that gate, do not provide it to a static build.
 
 Create a dedicated key for each Cloudflare build boundary. This production
@@ -64,12 +64,14 @@ Pages example uses a passwordless automation key; if you protect the key with a
 passphrase, also store `DOTENC_PRIVATE_KEY_PASSPHRASE` beside the private key:
 
 ```bash
+# Keep this shell open until the provider key is stored and the temporary files are removed.
+key_dir="$(mktemp -d)"
 ssh-keygen -t ed25519 \
-  -f cloudflare_pages_production_key \
+  -f "$key_dir/cloudflare_pages_production_key" \
   -N "" \
   -C "cloudflare-pages-production"
 dotenc key add cloudflare-pages-production \
-  --from-ssh ./cloudflare_pages_production_key
+  --from-ssh "$key_dir/cloudflare_pages_production_key"
 dotenc auth grant production-build cloudflare-pages-production
 git add .dotenc .env.production-build.enc
 git commit -m "Grant Cloudflare Pages access to production build environment"
@@ -78,13 +80,14 @@ git commit -m "Grant Cloudflare Pages access to production build environment"
 Encode the private key before placing it in the build provider's secret store:
 
 ```bash
-base64 < cloudflare_pages_production_key | tr -d '\n'
+base64 < "$key_dir/cloudflare_pages_production_key" | tr -d '\n'
 ```
 
 Store that value as `DOTENC_PRIVATE_KEY_BASE64`, then delete the local key copy:
 
 ```bash
-rm cloudflare_pages_production_key cloudflare_pages_production_key.pub
+rm "${key_dir:?}/cloudflare_pages_production_key" "$key_dir/cloudflare_pages_production_key.pub"
+rmdir "$key_dir"
 ```
 
 Repeat the process with different key names for every additional boundary, for
@@ -189,28 +192,24 @@ provider's secret store. Do not commit it or put it in the dotenc-backed build
 environment. An interactive local build and Wrangler's stored login share one
 machine trust boundary, so run only reviewed build code in that mode.
 
-Before upload, inspect the publish directory for generated dotenv files,
-private-key headers, and bootstrap variable names. This baseline check reports
-filenames only:
+Run the scanner in the **build step**, after generating the output and before
+making it available for deployment. Scan with the bootstrap identity still in
+scope. Include each private build-only value by name in a second scan inside
+the same dotenc environment as the build. For example, if the build uses
+`CMS_TOKEN`:
 
 ```bash
-find dist -type f \( -name '.env' -o -name '.env.*' \) -print
-rg -l \
-  'BEGIN (OPENSSH|RSA|EC|DSA) PRIVATE KEY|DOTENC_PRIVATE_KEY(_BASE64|_PASSPHRASE)?' \
-  dist
+set -e
+./node_modules/.bin/dotenc doctor artifacts dist --strict
+./node_modules/.bin/dotenc run --strict -e production-build \
+  ./node_modules/.bin/dotenc doctor artifacts dist --secret-name CMS_TOKEN --strict
 ```
 
-Stop the deployment and investigate if either command prints a path. This
-baseline cannot detect an opaque credential embedded as an ordinary string. If
-the build uses any private build-only value, add a required scanner that checks
-the output bytes against every such value, fails closed on a match, and reports
-only the variable name and repository-relative path. It must never print the
-value, matching text, or surrounding content. Without that project-specific
-gate, keep private values out of static builds.
-
-A dedicated Cloudflare helper and artifact doctor remain tracked in the
-[provider helpers roadmap](./PROVIDER_HELPERS_ROADMAP.md); this runbook does not
-claim that an automated artifact or runtime-secret sync exists.
+Require both commands to succeed before upload. The scanner checks supported
+encodings and compressed files within documented limits. Add checks specific
+to your framework if it transforms secrets in other ways. See the
+[artifact scanner](https://dotenc.org/docs/reference/artifacts/) for exit codes
+and coverage. Configure Worker runtime secrets separately.
 
 ## Workers Builds
 

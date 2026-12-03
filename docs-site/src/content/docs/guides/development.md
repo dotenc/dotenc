@@ -49,7 +49,10 @@ a migration hint: `dev` never auto-loads or modifies the candidate, because an
 unprefixed environment may be legitimate. This legacy hint requires the exact
 `.dotenc/<name>.pub` alias to exist and validate, its fingerprint to be a
 recipient in every effective `.env.<name>.enc` layer, and every layer to decrypt
-and authenticate successfully. For example, this remains valid:
+and authenticate successfully. Starting in CLI 0.15.8, the legacy check reads
+up to 64 candidate aliases. Each must be a regular, non-symlink file of at
+most 64 KiB. Skipped aliases do not affect the required development environment.
+An unprefixed environment can still be selected explicitly:
 
 ```bash
 dotenc run -e alice bun run test

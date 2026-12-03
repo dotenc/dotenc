@@ -46,8 +46,10 @@ path.
 Create a key specifically for the Coolify application:
 
 ```bash
-ssh-keygen -t ed25519 -f coolify_key -N "" -C "coolify"
-dotenc key add coolify --from-ssh ./coolify_key
+# Keep this shell open until the provider key is stored and the temporary files are removed.
+key_dir="$(mktemp -d)"
+ssh-keygen -t ed25519 -f "$key_dir/coolify_key" -N "" -C "coolify"
+dotenc key add coolify --from-ssh "$key_dir/coolify_key"
 dotenc auth grant production coolify
 ```
 
@@ -62,8 +64,14 @@ Encode the private key for Coolify, then delete the local provider key after it
 has been stored:
 
 ```bash
-base64 < coolify_key | tr -d '\n'
-rm coolify_key coolify_key.pub
+base64 < "$key_dir/coolify_key" | tr -d '\n'
+```
+
+After storing the value in Coolify, run this in the same shell.
+
+```bash
+rm "${key_dir:?}/coolify_key" "$key_dir/coolify_key.pub"
+rmdir "$key_dir"
 ```
 
 ### 2. Add dotenc to the application image
@@ -188,14 +196,16 @@ public. A framework can inline any value it reads into browser-visible output.
 ## Preview and production environments
 
 Use separate Coolify applications or preview deployments with separate dotenc
-keys where practical. Grant each key only to the encrypted environments it
-needs. A small wrapper can map a provider value to a dotenc environment:
+keys. Configure the preview key explicitly: Coolify can fall back to production
+runtime values for missing preview variables. Keep untrusted previews in a
+separate application if you cannot isolate their credentials. Grant each key
+only to its intended environment. A small wrapper can map a provider value to a dotenc environment:
 
 ```sh
 #!/usr/bin/env sh
 set -eu
 
-environment="${DOTENC_ENVIRONMENT:-production}"
+environment="${DOTENC_ENVIRONMENT:?set the environment for this deployment}"
 exec dotenc run --strict -e "$environment" "$@"
 ```
 
@@ -229,8 +239,8 @@ exec dotenc run --strict -e "$environment" "$@"
 
 ## References
 
-- [Coolify Dockerfile build pack](https://coolify.io/docs/applications/build-packs/dockerfile)
-- [Coolify Docker Compose build pack](https://coolify.io/docs/applications/build-packs/docker-compose)
-- [Coolify environment variables](https://coolify.io/docs/knowledge-base/environment-variables)
-- [Coolify Railpack build pack](https://coolify.io/docs/applications/build-packs/railpack)
-- [Coolify Nixpacks build pack](https://coolify.io/docs/applications/build-packs/nixpacks)
+- [Coolify Dockerfile build pack](https://coolify.io/docs/applications/builds/dockerfile)
+- [Coolify Docker Compose build pack](https://coolify.io/docs/applications/builds/docker-compose)
+- [Coolify environment variables](https://coolify.io/docs/applications/configuration/environment-variables)
+- [Coolify Railpack build pack](https://coolify.io/docs/applications/builds/railpack)
+- [Coolify Nixpacks build pack](https://coolify.io/docs/applications/builds/nixpacks/overview)
