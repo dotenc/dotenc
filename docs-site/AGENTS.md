@@ -16,7 +16,8 @@ mounted at `/docs/` inside the existing GitHub Pages artifact.
   home. Capture subprocess output; never expose private keys or decrypted data.
   Published CLI 0.14.2 does not include artifact scanning: keep upcoming-command
   notices until a release containing it has been independently verified.
-- Preserve the blue/mint brand and keyboard/mobile usability. Test local search
+- Use a neutral docs wordmark and blue accents for links, focus, and the current
+  page marker. Keep the original brand symbol. Test local search
   on the built preview: Starlight does not run Pagefind search in development.
   Configure code-block corners through Expressive Code `styleOverrides` so the
   title bar and code area share one frame; avoid overriding `pre` radii in CSS.
