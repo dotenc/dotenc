@@ -258,6 +258,9 @@ program
 	)
 	.passThroughOptions()
 	.description("run with development and an accessible personal.* environment")
+	.hook("preAction", async () => {
+		await maybeNotifyAboutUpdate()
+	})
 	.action((command, args, options) => devCommand(command, args, options))
 
 const doctor = program
@@ -490,8 +493,6 @@ program
 	.addOption(new Option("-r, --remove", "remove a configuration key"))
 	.description("manage global configuration")
 	.action(configCommand)
-
-await maybeNotifyAboutUpdate()
 
 try {
 	await program.parseAsync()

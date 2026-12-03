@@ -1173,9 +1173,18 @@ build pin does not update binaries already installed by users. Those receive
 the new runtime only through a newly built dotenc release. npm installations
 run on the user-provided Node.js runtime, which must be kept patched separately.
 
+### CLI update checks
+
+The CLI queries public npm version metadata before an interactive `dev` action.
+Both stdin and stdout must be terminals. The request carries no project keys or
+environment contents. Attempts, including failures, are cached for 24 hours in
+the protected home configuration. A persistence failure permits a later retry.
+Native Linux package installs use the system package manager for updates.
+`DOTENC_SKIP_UPDATE_CHECK` controls the VS Code extension’s independent check.
+
 ### npm runtime security notice
 
-On npm installations with home configuration available, `dotenc dev` warns
+On npm installations with home configuration available, interactive `dotenc dev` warns
 once per affected OpenSSL version
 reported by the running Node.js runtime about the certificate-processing
 advisory [CVE-2026-35189](https://openssl-library.org/news/secadv/20260929.txt).

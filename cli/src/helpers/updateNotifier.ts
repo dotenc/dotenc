@@ -2,6 +2,7 @@ import chalk from "chalk"
 import { box } from "consola/utils"
 import pkg from "../../package.json"
 import { logger } from "../ui/logger"
+import { isInteractive } from "../ui/tty"
 import {
 	getHomeConfig,
 	HomeConfigUnavailableError,
@@ -19,6 +20,8 @@ import {
 type HomeConfig = Awaited<ReturnType<typeof getHomeConfig>>
 
 type UpdateNotifierDeps = {
+	isInteractive: typeof isInteractive
+	now: () => number
 	getHomeConfig: typeof getHomeConfig
 	setHomeConfig: typeof setHomeConfig
 	fetchLatestVersion: typeof fetchLatestVersion
@@ -29,6 +32,7 @@ type UpdateNotifierDeps = {
 	detectInstallMethod: () => InstallMethod
 }
 
+const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
 const UPDATE_BOX_TITLE = "UPDATE AVAILABLE"
 
 export const formatUpdateNotice = (
@@ -54,6 +58,8 @@ export const formatUpdateNotice = (
 	)
 
 const defaultDeps: UpdateNotifierDeps = {
+	isInteractive,
+	now: Date.now,
 	getHomeConfig,
 	setHomeConfig,
 	fetchLatestVersion,
@@ -93,7 +99,7 @@ export const maybeNotifyAboutUpdate = async (
 		...depsOverrides,
 	}
 
-	if (!shouldCheckForUpdate(deps.args)) {
+	if (!shouldCheckForUpdate(deps.args) || !deps.isInteractive()) {
 		return
 	}
 
@@ -139,22 +145,32 @@ export const maybeNotifyAboutUpdate = async (
 			}
 		}
 	}
-	const latestVersion = await deps.fetchLatestVersion()
-
-	if (!latestVersion || !isVersionNewer(latestVersion, deps.currentVersion)) {
-		return
+	const now = deps.now()
+	const lastCheckedAt = Date.parse(updateState.lastCheckedAt ?? "")
+	const cacheAge = now - lastCheckedAt
+	const cacheIsFresh = cacheAge >= 0 && cacheAge < UPDATE_CHECK_INTERVAL_MS
+	let stateChanged = false
+	if (!cacheIsFresh) {
+		updateState = {
+			...updateState,
+			lastCheckedAt: new Date(now).toISOString(),
+			latestVersion: await deps.fetchLatestVersion(),
+		}
+		stateChanged = true
 	}
 
-	if (updateState.notifiedVersion === latestVersion) {
-		return
+	const latestVersion = updateState.latestVersion
+	if (
+		latestVersion &&
+		isVersionNewer(latestVersion, deps.currentVersion) &&
+		updateState.notifiedVersion !== latestVersion
+	) {
+		deps.log(formatUpdateNotice(deps.currentVersion, latestVersion))
+		updateState = { ...updateState, notifiedVersion: latestVersion }
+		stateChanged = true
 	}
 
-	deps.log(formatUpdateNotice(deps.currentVersion, latestVersion))
-
-	updateState = {
-		...updateState,
-		latestVersion,
-		notifiedVersion: latestVersion,
+	if (stateChanged) {
+		await persistUpdateState(config, updateState, deps, configReadSucceeded)
 	}
-	await persistUpdateState(config, updateState, deps, configReadSucceeded)
 }

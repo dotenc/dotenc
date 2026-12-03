@@ -36,6 +36,8 @@ Notes:
 - Keep plaintext temporary files inside cleanup-protected scopes; test exit/failure
   cleanup with real subprocesses, since mocking `process.exit` changes control flow.
 - Keep changes minimal and package-scoped unless the task explicitly spans multiple packages.
+- Keep automatic CLI update checks in interactive `dev` only. Cache attempts,
+  including failures, for 24 hours. The extension has its own update check.
 - For every PR, check `README.md` and `SECURITY.md` against the actual product
   behavior. Keep the README simplicity- and DX-first, with a quick start and
   simple examples at the top and full documentation below. Keep SECURITY
