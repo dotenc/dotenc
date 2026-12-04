@@ -73,16 +73,17 @@ const defaultDeps: UpdateNotifierDeps = {
 const shouldCheckForUpdate = (args: string[]): boolean => args[0] === "dev"
 
 const persistUpdateState = async (
-	config: HomeConfig,
-	updateState: NonNullable<HomeConfig["update"]>,
+	changes: NonNullable<HomeConfig["update"]>,
 	deps: UpdateNotifierDeps,
 	configReadSucceeded: boolean,
 ) => {
 	if (!configReadSucceeded) return false
 	try {
+		// The registry fetch can outlive a config edit in another terminal.
+		const config = await deps.getHomeConfig()
 		await deps.setHomeConfig({
 			...config,
-			update: updateState,
+			update: { ...config.update, ...changes },
 		})
 		return true
 	} catch {
@@ -121,26 +122,20 @@ export const maybeNotifyAboutUpdate = async (
 		config = {}
 	}
 
-	let updateState = config.update ?? {}
+	const updateState = config.update ?? {}
 	if (installMethod === "npm") {
 		const notice = getOpenSslUpdateWarning(deps.runtimeVersions)
 		if (
 			notice &&
 			updateState.notifiedOpenSslVersion !== deps.runtimeVersions.openssl
 		) {
-			const nextUpdateState = {
-				...updateState,
-				notifiedOpenSslVersion: deps.runtimeVersions.openssl,
-			}
 			if (
 				await persistUpdateState(
-					config,
-					nextUpdateState,
+					{ notifiedOpenSslVersion: deps.runtimeVersions.openssl },
 					deps,
 					configReadSucceeded,
 				)
 			) {
-				updateState = nextUpdateState
 				deps.log(notice)
 			}
 		}
@@ -149,28 +144,24 @@ export const maybeNotifyAboutUpdate = async (
 	const lastCheckedAt = Date.parse(updateState.lastCheckedAt ?? "")
 	const cacheAge = now - lastCheckedAt
 	const cacheIsFresh = cacheAge >= 0 && cacheAge < UPDATE_CHECK_INTERVAL_MS
-	let stateChanged = false
+	let latestVersion = updateState.latestVersion
+	const changes: NonNullable<HomeConfig["update"]> = {}
 	if (!cacheIsFresh) {
-		updateState = {
-			...updateState,
-			lastCheckedAt: new Date(now).toISOString(),
-			latestVersion: await deps.fetchLatestVersion(),
-		}
-		stateChanged = true
+		latestVersion = await deps.fetchLatestVersion()
+		changes.lastCheckedAt = new Date(now).toISOString()
+		changes.latestVersion = latestVersion
 	}
 
-	const latestVersion = updateState.latestVersion
 	if (
 		latestVersion &&
 		isVersionNewer(latestVersion, deps.currentVersion) &&
 		updateState.notifiedVersion !== latestVersion
 	) {
 		deps.log(formatUpdateNotice(deps.currentVersion, latestVersion))
-		updateState = { ...updateState, notifiedVersion: latestVersion }
-		stateChanged = true
+		changes.notifiedVersion = latestVersion
 	}
 
-	if (stateChanged) {
-		await persistUpdateState(config, updateState, deps, configReadSucceeded)
+	if (!cacheIsFresh || changes.notifiedVersion !== undefined) {
+		await persistUpdateState(changes, deps, configReadSucceeded)
 	}
 }

@@ -366,6 +366,57 @@ describe("maybeNotifyAboutUpdate", () => {
 		expect(logs).toHaveLength(latestVersion === "0.6.0" ? 1 : 0)
 	})
 
+	test.each([
+		"vim",
+		undefined,
+	])("preserves an editor changed to %s while fetching", async (editor) => {
+		let config: { editor?: string; update?: UpdateConfig | null } = {
+			editor: "code --wait",
+		}
+		await maybeNotifyAboutUpdate({
+			args: ["dev", "echo"],
+			isInteractive: () => true,
+			detectInstallMethod: () => "npm",
+			runtimeVersions: {},
+			now: () => now,
+			currentVersion: "0.5.0",
+			getHomeConfig: async () => config,
+			setHomeConfig: async (next) => {
+				config = { ...next, editor: next.editor ?? undefined }
+			},
+			fetchLatestVersion: async () => {
+				config = editor ? { editor } : {}
+				return "0.6.0"
+			},
+			log: () => {},
+		})
+		expect(config.editor).toBe(editor)
+		expect(config.update?.latestVersion).toBe("0.6.0")
+	})
+
+	test("does not replace configuration when the persistence read fails", async () => {
+		const setHomeConfig = mock(async () => {})
+		let fetched = false
+		await maybeNotifyAboutUpdate({
+			args: ["dev", "echo"],
+			isInteractive: () => true,
+			detectInstallMethod: () => "npm",
+			runtimeVersions: {},
+			getHomeConfig: async () => {
+				if (fetched) throw new Error("configuration became unreadable")
+				return {}
+			},
+			setHomeConfig,
+			fetchLatestVersion: async () => {
+				fetched = true
+				return null
+			},
+			log: () => {},
+		})
+		expect(fetched).toBe(true)
+		expect(setHomeConfig).not.toHaveBeenCalled()
+	})
+
 	test("ignores persistence failures after checking", async () => {
 		await expect(
 			maybeNotifyAboutUpdate({

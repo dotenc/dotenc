@@ -32,7 +32,13 @@ const invoke = async (
 		[process.execPath, "--preload", preload, cli, ...args],
 		{
 			cwd: root,
-			env: { PATH: process.env.PATH, HOME: root, NO_COLOR: "1" },
+			env: {
+				PATH: process.env.PATH,
+				SystemRoot: process.env.SystemRoot,
+				HOME: root,
+				USERPROFILE: root,
+				NO_COLOR: "1",
+			},
 			stdin: "ignore",
 			stdout: "pipe",
 			stderr: "pipe",
@@ -87,20 +93,39 @@ describe("CLI update check boundaries", () => {
 		expect(result.output).not.toContain("UPDATE AVAILABLE")
 	})
 
-	test("interactive dev reuses its persisted cache in a second CLI process", async () => {
-		const files = await fixture(true)
-		const first = await invoke(files, ["dev", "echo", "ok"])
-		const second = await invoke(files, ["dev", "echo", "ok"])
-		expect(first.status).toBe(1)
-		expect(second.status).toBe(1)
-		expect(first.output).toContain("UPDATE AVAILABLE")
-		expect(second.output).not.toContain("UPDATE AVAILABLE")
-		expect(await fs.readFile(files.marker, "utf8")).toBe("fetch\n")
-		const config = await Bun.file(
-			path.join(files.root, ".dotenc/config.json"),
-		).json()
-		expect(config.update.latestVersion).toBe("999.0.0")
-		expect(config.update.notifiedVersion).toBe("999.0.0")
-		expect(Number.isFinite(Date.parse(config.update.lastCheckedAt))).toBe(true)
-	})
+	test.skipIf(process.platform === "win32")(
+		"interactive dev reuses its persisted cache in a second CLI process",
+		async () => {
+			const files = await fixture(true)
+			const first = await invoke(files, ["dev", "echo", "ok"])
+			const second = await invoke(files, ["dev", "echo", "ok"])
+			expect(first.status).toBe(1)
+			expect(second.status).toBe(1)
+			expect(first.output).toContain("UPDATE AVAILABLE")
+			expect(second.output).not.toContain("UPDATE AVAILABLE")
+			expect(await fs.readFile(files.marker, "utf8")).toBe("fetch\n")
+			const config = await Bun.file(
+				path.join(files.root, ".dotenc/config.json"),
+			).json()
+			expect(config.update.latestVersion).toBe("999.0.0")
+			expect(config.update.notifiedVersion).toBe("999.0.0")
+			expect(Number.isFinite(Date.parse(config.update.lastCheckedAt))).toBe(
+				true,
+			)
+		},
+	)
+
+	test.skipIf(process.platform !== "win32")(
+		"interactive dev skips update checks when home configuration is unavailable",
+		async () => {
+			const files = await fixture(true)
+			const result = await invoke(files, ["dev", "echo", "ok"])
+			expect(result.status).toBe(1)
+			expect(await Bun.file(files.marker).exists()).toBe(false)
+			expect(
+				await Bun.file(path.join(files.root, ".dotenc/config.json")).exists(),
+			).toBe(false)
+			expect(result.output).not.toContain("UPDATE AVAILABLE")
+		},
+	)
 })
