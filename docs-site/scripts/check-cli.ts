@@ -210,18 +210,20 @@ try {
 	)
 	const key = join(sandbox, "teammate")
 	exec("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key])
-	// Teammate derives their public key locally; the maintainer receives only PEM.
+	// The key PR contains the teammate’s registered public file; the grant is separate.
 	const teammateProject = join(sandbox, "teammate-project")
 	mkdirSync(teammateProject)
 	exec("git", ["init", "-q"], { cwd: teammateProject })
 	dotenc(["key", "add", "bob", "--from-ssh", key], { cwd: teammateProject })
-	dotenc([
-		"key",
-		"add",
-		"bob",
-		"--from-file",
-		join(teammateProject, ".dotenc/bob.pub"),
-	])
+	exec("git", ["add", ".dotenc/bob.pub"], { cwd: teammateProject })
+	const registeredKey = exec("git", ["show", ":.dotenc/bob.pub"], {
+		cwd: teammateProject,
+	})
+	writeFileSync(join(project, ".dotenc/bob.pub"), registeredKey)
+	verify(
+		!decrypt("production").grantedUsers.includes("bob"),
+		"registering a key grants no access",
+	)
 	dotenc(["auth", "grant", "production", "bob"])
 	verify(decrypt("production").grantedUsers.includes("bob"), "teammate grant")
 	dotenc(["auth", "revoke", "production", "bob"])
