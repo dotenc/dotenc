@@ -17,11 +17,7 @@
 			"website/src/**/*.ts",
 			"website/src/**/*.js",
 			"website/src/**/*.html",
-			"vscode-extension/src/**",
-			"vscode-extension/**/*.json",
-			"*.json",
-			"!!**/vscode-extension/.vscode-test",
-			"!!**/vscode-extension/node_modules"
+			"*.json"
 		]
 	},
 	"formatter": {

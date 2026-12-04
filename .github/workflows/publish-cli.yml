@@ -45,9 +45,6 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Install independent extension dependencies
-        run: bun install --cwd vscode-extension --frozen-lockfile
-
       - name: Typecheck
         run: bun run typecheck
 
@@ -67,14 +64,8 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Install independent extension dependencies
-        run: bun install --cwd vscode-extension --frozen-lockfile
-
       - name: Run unit tests
         run: cd cli && bun run test:coverage
-
-      - name: Run VS Code extension tests
-        run: cd vscode-extension && bun run test:coverage
 
       - name: Upload CLI coverage reports to Codecov
         uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
@@ -83,14 +74,6 @@ jobs:
           files: ./cli/coverage/lcov.info
           flags: cli
           name: cli-unit-tests
-
-      - name: Upload VS Code extension coverage reports to Codecov
-        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./vscode-extension/coverage/lcov.info
-          flags: vscode-extension
-          name: vscode-extension-unit-tests
 
   e2e:
     runs-on: ubuntu-latest

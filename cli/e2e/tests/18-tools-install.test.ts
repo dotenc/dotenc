@@ -150,7 +150,7 @@ describe("tools install-vscode-extension", () => {
 		const json = JSON.parse(
 			require("node:fs").readFileSync(jsonPath, "utf-8"),
 		)
-		expect(json.recommendations).toContain("dotenc.dotenc")
+		expect(json.recommendations).toContain("dotenc.dotenc-vscode-extension")
 	}, TIMEOUT)
 
 	test("is idempotent — no duplicate on second run", () => {
@@ -161,7 +161,7 @@ describe("tools install-vscode-extension", () => {
 			require("node:fs").readFileSync(jsonPath, "utf-8"),
 		)
 		expect(
-			json.recommendations.filter((x: string) => x === "dotenc.dotenc"),
+			json.recommendations.filter((x: string) => x === "dotenc.dotenc-vscode-extension"),
 		).toHaveLength(1)
 	}, TIMEOUT)
 
@@ -169,7 +169,7 @@ describe("tools install-vscode-extension", () => {
 		// Uses a fresh workspace with no .vscode/ dir so no editor is detected
 		const result = runCli(home, freshWorkspace, ["tools", "install-vscode-extension"])
 		expect(result.exitCode).toBe(0)
-		expect(result.stdout).toContain("vscode:extension/dotenc.dotenc")
+		expect(result.stdout).toContain("vscode:extension/dotenc.dotenc-vscode-extension")
 	}, TIMEOUT)
 })
 

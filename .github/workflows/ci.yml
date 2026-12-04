@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        directory: [".", "vscode-extension", "scripts/readme-demos"]
+        directory: [".", "scripts/readme-demos"]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -97,9 +97,6 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Install independent extension dependencies
-        run: bun install --cwd vscode-extension --frozen-lockfile
-
       - name: Typecheck
         run: bun run typecheck
 
@@ -119,9 +116,6 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Install independent extension dependencies
-        run: bun install --cwd vscode-extension --frozen-lockfile
-
       - name: Run coverage tests
         run: bun run test:coverage
 
@@ -132,14 +126,6 @@ jobs:
           files: ./cli/coverage/lcov.info
           flags: cli
           name: cli-unit-tests
-
-      - name: Upload VS Code extension coverage reports to Codecov
-        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./vscode-extension/coverage/lcov.info
-          flags: vscode-extension
-          name: vscode-extension-unit-tests
 
   e2e:
     runs-on: ubuntu-latest

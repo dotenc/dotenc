@@ -57,7 +57,7 @@ describe("installVscodeExtensionCommand", () => {
 		const jsonPath = path.join(tmpDir, ".vscode", "extensions.json")
 		expect(existsSync(jsonPath)).toBe(true)
 		const json = JSON.parse(readFileSync(jsonPath, "utf-8"))
-		expect(json.recommendations).toContain("dotenc.dotenc")
+		expect(json.recommendations).toContain("dotenc.dotenc-vscode-extension")
 	})
 
 	test("appends to existing extensions.json without removing other entries", async () => {
@@ -72,15 +72,15 @@ describe("installVscodeExtensionCommand", () => {
 		const json = JSON.parse(
 			readFileSync(path.join(tmpDir, ".vscode", "extensions.json"), "utf-8"),
 		)
-		expect(json.recommendations).toContain("dotenc.dotenc")
+		expect(json.recommendations).toContain("dotenc.dotenc-vscode-extension")
 		expect(json.recommendations).toContain("other.extension")
 	})
 
-	test("does not duplicate if dotenc.dotenc already in recommendations", async () => {
+	test("does not duplicate an existing dotenc recommendation", async () => {
 		mkdirSync(path.join(tmpDir, ".vscode"), { recursive: true })
 		writeFileSync(
 			path.join(tmpDir, ".vscode", "extensions.json"),
-			JSON.stringify({ recommendations: ["dotenc.dotenc"] }),
+			JSON.stringify({ recommendations: ["dotenc.dotenc-vscode-extension"] }),
 		)
 
 		await _runInstallVscodeExtension(async () => [])
@@ -89,8 +89,25 @@ describe("installVscodeExtensionCommand", () => {
 			readFileSync(path.join(tmpDir, ".vscode", "extensions.json"), "utf-8"),
 		)
 		expect(
-			json.recommendations.filter((x: string) => x === "dotenc.dotenc"),
+			json.recommendations.filter(
+				(x: string) => x === "dotenc.dotenc-vscode-extension",
+			),
 		).toHaveLength(1)
+	})
+
+	test.each([
+		["other.extension", "dotenc.dotenc"],
+		["other.extension", "dotenc.dotenc", "dotenc.dotenc-vscode-extension"],
+	])("replaces the obsolete recommendation while preserving other entries", async (...recommendations) => {
+		const filename = path.join(tmpDir, ".vscode", "extensions.json")
+		mkdirSync(path.dirname(filename), { recursive: true })
+		writeFileSync(filename, JSON.stringify({ recommendations }))
+
+		await _runInstallVscodeExtension(async () => [])
+
+		expect(JSON.parse(readFileSync(filename, "utf-8")).recommendations).toEqual(
+			["other.extension", "dotenc.dotenc-vscode-extension"],
+		)
 	})
 
 	test("recovers gracefully from malformed extensions.json", async () => {
@@ -105,7 +122,7 @@ describe("installVscodeExtensionCommand", () => {
 		const json = JSON.parse(
 			readFileSync(path.join(tmpDir, ".vscode", "extensions.json"), "utf-8"),
 		)
-		expect(json.recommendations).toContain("dotenc.dotenc")
+		expect(json.recommendations).toContain("dotenc.dotenc-vscode-extension")
 	})
 
 	test("handles missing recommendations key in existing file", async () => {
@@ -120,7 +137,7 @@ describe("installVscodeExtensionCommand", () => {
 		const json = JSON.parse(
 			readFileSync(path.join(tmpDir, ".vscode", "extensions.json"), "utf-8"),
 		)
-		expect(json.recommendations).toContain("dotenc.dotenc")
+		expect(json.recommendations).toContain("dotenc.dotenc-vscode-extension")
 	})
 
 	// Editor detection + URL handling
@@ -147,7 +164,7 @@ describe("installVscodeExtensionCommand", () => {
 		const allLogs = logSpy.mock.calls
 			.map((c: unknown[]) => String(c[0]))
 			.join("\n")
-		expect(allLogs).toContain("vscode:extension/dotenc.dotenc")
+		expect(allLogs).toContain("vscode:extension/dotenc.dotenc-vscode-extension")
 	})
 
 	test("prompts to open when exactly one editor detected", async () => {
@@ -171,7 +188,7 @@ describe("installVscodeExtensionCommand", () => {
 		const allLogs = logSpy.mock.calls
 			.map((c: unknown[]) => String(c[0]))
 			.join("\n")
-		expect(allLogs).toContain("cursor:extension/dotenc.dotenc")
+		expect(allLogs).toContain("cursor:extension/dotenc.dotenc-vscode-extension")
 	})
 
 	test("calls openUrl when user confirms open", async () => {
@@ -180,7 +197,9 @@ describe("installVscodeExtensionCommand", () => {
 
 		await _runInstallVscodeExtension(async () => ["vscode"], fakeOpen)
 
-		expect(fakeOpen).toHaveBeenCalledWith("vscode:extension/dotenc.dotenc")
+		expect(fakeOpen).toHaveBeenCalledWith(
+			"vscode:extension/dotenc.dotenc-vscode-extension",
+		)
 	})
 
 	test("falls back to print URL if openUrl throws", async () => {
@@ -194,7 +213,9 @@ describe("installVscodeExtensionCommand", () => {
 		const allLogs = logSpy.mock.calls
 			.map((c: unknown[]) => String(c[0]))
 			.join("\n")
-		expect(allLogs).toContain("windsurf:extension/dotenc.dotenc")
+		expect(allLogs).toContain(
+			"windsurf:extension/dotenc.dotenc-vscode-extension",
+		)
 		expect(allLogs).toContain("Open manually")
 	})
 
@@ -216,8 +237,8 @@ describe("installVscodeExtensionCommand", () => {
 		const allLogs = logSpy.mock.calls
 			.map((c: unknown[]) => String(c[0]))
 			.join("\n")
-		expect(allLogs).toContain("vscode:extension/dotenc.dotenc")
-		expect(allLogs).toContain("cursor:extension/dotenc.dotenc")
+		expect(allLogs).toContain("vscode:extension/dotenc.dotenc-vscode-extension")
+		expect(allLogs).toContain("cursor:extension/dotenc.dotenc-vscode-extension")
 		expect(promptConfirmMock).not.toHaveBeenCalled()
 	})
 
@@ -243,7 +264,7 @@ describe("installVscodeExtensionCommand", () => {
 		const allLogs = logSpy.mock.calls
 			.map((c: unknown[]) => String(c[0]))
 			.join("\n")
-		expect(allLogs).toContain("cursor:extension/dotenc.dotenc")
-		expect(allLogs).toContain("vscode:extension/dotenc.dotenc")
+		expect(allLogs).toContain("cursor:extension/dotenc.dotenc-vscode-extension")
+		expect(allLogs).toContain("vscode:extension/dotenc.dotenc-vscode-extension")
 	})
 })
