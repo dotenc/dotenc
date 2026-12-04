@@ -104,10 +104,11 @@ Aim for roughly 150–250 lines; preserve compatibility anchors where needed.
 4. Keep the root CNAME, installer, assets, and existing homepage anchors intact.
    Test docs assets, search-index paths, trailing slashes, deep links, and the
    combined site's 404 behavior under the actual `/docs/` mount.
-5. Expand deployment and PR validation triggers to include the docs workspace,
-   imported content, root manifest/lockfile, and the deployment workflow itself.
-   Install from the root using `bun install --frozen-lockfile`; retain pinned
-   Actions and audit the expanded root lockfile.
+5. Validate proposed docs in PRs. Production pairs the current homepage with docs
+   pinned to the latest CLI published on npm and GitHub. A reviewed per-version
+   pin supports corrections and the initial 0.15.8 launch. Follow
+   [the publishing procedure](../../docs-site/AGENTS.md#publishing).
+   Use frozen installs and pinned Actions for the combined build.
 6. Reuse current logo, typography, and blue/mint palette through scoped docs
    styling. Validate mobile layout, keyboard navigation, contrast, and search.
 

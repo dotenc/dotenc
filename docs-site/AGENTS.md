@@ -35,3 +35,19 @@ mounted at `/docs/` inside the existing GitHub Pages artifact.
   `bun run site:preview` serves the complete built site on 127.0.0.1:4322.
   Re-run content preparation after changing imported canonical files or CLI help,
   and rebuild the combined site before checking its preview.
+
+## Publishing
+
+PR builds preview the proposed docs. Production builds the homepage from main
+and the docs from the newest stable CLI available on both npm and GitHub. Pages
+checks npm's gitHead against the release tag and requires the binary archives
+and checksums. Both publishers trigger this check. A docs-only merge stays in
+preview until release.
+
+For a correction to an installed version, branch from its current docs commit
+(the release commit by default), apply the correction, and have it reviewed.
+Keep the commit available on GitHub. In a PR to main, pin its full SHA for that
+version in `release-overrides.json` and carry the correction into the current
+guides. That pin change rebuilds Pages. The 0.15.8 entry supplies the initial
+guides because the release predates the docs site. Build and smoke-test each
+snapshot with the CLI for the selected release.

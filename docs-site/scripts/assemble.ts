@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..")
 const site = join(root, "website/dist")
-const docs = join(root, "docs-site/dist")
+const docs = resolve(root, process.argv[2] ?? "docs-site/dist")
 if (
 	!existsSync(join(site, "index.html")) ||
 	!existsSync(join(docs, "index.html"))
