@@ -20,7 +20,8 @@ The public action names are wrapper repositories in the `dotenc` org:
 - `dotenc/write-file-action@v1`
 - `dotenc/diff-action@v1`
 
-The wrapper repo templates live in `actions/wrapper-repos/`.
+The setup, run, export, and write-file templates live in `actions/wrapper-repos/`.
+The [diff wrapper](https://github.com/dotenc/diff-action) is maintained in its own repository.
 
 The trusted `pull_request_target` workflow example for the diff action lives at
 [`actions/examples/diff.yml`](./examples/diff.yml). It deliberately does not

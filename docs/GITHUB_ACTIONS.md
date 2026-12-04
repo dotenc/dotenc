@@ -343,12 +343,11 @@ dedicated diff key only to environments where that signal is acceptable, and
 do not use it for low-entropy secrets, such as a short shared code or a value
 chosen from a small set, whose values could be guessed feasibly.
 
-The convenient `dotenc/diff-action@v1` wrapper and the implementation `v1` ref
-are moving major-version tags. They are available for consistency with the
-other public dotenc Actions, but this privileged workflow deliberately calls
-`dotenc/dotenc/actions/diff@<full-commit-sha>` directly. GitHub documents a full
-commit SHA as the only immutable way to consume an action. Update that reviewed
-SHA intentionally; never pin the implementation to a ref from the pull request.
+The public `dotenc/diff-action@v1` wrapper pins its implementation to a full
+commit SHA. The wrapper's `v1` tag can move as updates are published. This
+privileged workflow calls `dotenc/dotenc/actions/diff@<full-commit-sha>`
+directly to keep the action fixed until you update the reviewed SHA. Use a
+reviewed commit from the implementation repository.
 
 Do not add a checkout of `github.event.pull_request.head.sha`, `git fetch`,
 `gh pr checkout`, package installation, or any command that executes files from

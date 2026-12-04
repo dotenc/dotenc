@@ -1,16 +1,14 @@
 # dotenc action wrapper repos
 
-These directories are templates for the public GitHub Action repositories:
+These directories are templates for four public GitHub Action repositories:
 
 - `dotenc/setup-action`
 - `dotenc/run-action`
 - `dotenc/export-action`
 - `dotenc/write-file-action`
-- `dotenc/diff-action`
 
-Each wrapper keeps the clean public name (`dotenc/export-action@v1`) while
-delegating implementation to this monorepo at
-`dotenc/dotenc/actions/<name>@v1`.
+Each wrapper provides a public action name such as `dotenc/export-action@v1`
+and delegates to an implementation in this monorepo.
 
 Publish flow:
 
@@ -25,15 +23,14 @@ Publish flow:
 4. Review, commit, and push each wrapper repo.
 5. Create or move the `v1` tag intentionally in each wrapper repo.
 
-The implementation repo also needs a `v1` ref that contains the implementation
-actions in `actions/`. The wrapper `v1` tags should point at wrapper commits
-that delegate to the intended implementation `v1`.
+The setup, run, export, and write-file wrappers use the monorepo's shared
+`v1` tag. Confirm that ref contains the intended implementation for those
+wrappers before publishing them.
 
-For `diff-action`, publish the implementation ref and wrapper together. The
-public wrapper delegates to `dotenc/dotenc/actions/diff@v1`; moving only one of
-those refs can leave users on mismatched action code. Before moving the
-implementation ref, run the diff action tests and typecheck, rebuild its
-committed `dist/index.js`, and confirm the bundle check passes.
+Maintain the diff wrapper directly in [`dotenc/diff-action`](https://github.com/dotenc/diff-action).
+Verify the implementation commit with the diff action tests, typecheck, and
+bundle check. Pin the wrapper's `uses` to that full commit SHA before publishing
+the wrapper's `v1` tag.
 
 Keep the wrapper repos intentionally small. The implementation, tests, and
 security documentation live here.
