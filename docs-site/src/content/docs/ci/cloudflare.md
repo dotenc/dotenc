@@ -162,38 +162,22 @@ Use Direct Upload when an external CI runner or a developer machine builds the
 site. The runner gets the dotenc identity; Cloudflare receives only the already
 built output.
 
-Use provider-supported step-scoped secrets or separate jobs on fresh runners. A
-different shell step in the same job is not isolation when Cloudflare
-credentials are configured at job scope. The build must not inherit
-`CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID`; only the deploy step receives
-them. Conversely, the deploy step must not inherit the dotenc bootstrap key:
+In external CI, use **two jobs on separate, fresh runners**. The build job
+gets the dotenc identity. The deploy job gets a narrowly scoped Cloudflare API
+token. Moving credentials into a later step on the build runner still lets
+build code change the Wrangler executable that will receive the token.
+
+**Build job.** Use a trusted revision. Install locked dependencies first, then supply
+the dotenc identity only to the build and scan steps:
 
 ```bash
-# Build step: only DOTENC_PRIVATE_KEY_BASE64 and its optional passphrase are scoped here.
+set -eu
 if [ "${CLOUDFLARE_API_TOKEN+x}" = x ] || [ "${CLOUDFLARE_ACCOUNT_ID+x}" = x ]; then
-  echo "Cloudflare credentials must not be present in the build step" >&2
+  echo "Cloudflare credentials must not be present in the build job" >&2
   exit 1
 fi
 ./node_modules/.bin/dotenc run --strict -e production-build npm run build
-
-# Deploy step: only Cloudflare authentication is scoped here.
-if [ "${DOTENC_PRIVATE_KEY_BASE64+x}" = x ] || \
-   [ "${DOTENC_PRIVATE_KEY+x}" = x ] || \
-   [ "${DOTENC_PRIVATE_KEY_PASSPHRASE+x}" = x ]; then
-  echo "dotenc bootstrap credentials must not be present in the deploy step" >&2
-  exit 1
-fi
-./node_modules/.bin/wrangler pages deploy dist \
-  --project-name example-site \
-  --branch main
 ```
-
-Replace `dist`, the project name, branch, and environment with the project's
-actual values. Use `wrangler login` for an interactive developer deployment.
-For CI, create a narrowly scoped Cloudflare API token and keep it in the CI
-provider's secret store. Do not commit it or put it in the dotenc-backed build
-environment. An interactive local build and Wrangler's stored login share one
-machine trust boundary, so run only reviewed build code in that mode.
 
 Run the scanner in the **build step**, after generating the output and before
 making it available for deployment. Scan with the bootstrap identity still in
@@ -208,11 +192,33 @@ set -e
   ./node_modules/.bin/dotenc doctor artifacts dist --secret-name CMS_TOKEN --strict
 ```
 
-Require both commands to succeed before upload. The scanner checks supported
-encodings and compressed files within documented limits. Add checks specific
-to your framework if it transforms secrets in other ways. See the
-[artifact scanner](https://dotenc.org/docs/reference/artifacts/) for exit codes
-and coverage. Configure Worker runtime secrets separately.
+Require both commands to succeed before transferring the publish directory as
+an artifact of this build. If the site uses Pages Functions, compile them in the build job
+and include the resulting advanced-mode Worker at `dist/_worker.js` in that scan. The scanner checks supported
+encodings and compressed files within documented limits. See the
+[artifact scanner](/docs/reference/artifacts/) for exit codes and coverage.
+
+**Deploy job.** On a fresh runner, install Wrangler from a reviewed deployment
+manifest and lockfile in a clean tools directory (for example, with `npm ci`).
+Set `WRANGLER` to the absolute path of that installation’s `node_modules/.bin/wrangler`.
+Supply the Cloudflare credentials only to the final upload step. Use an empty working directory and
+download only the approved build’s publish output into `dist/`. Keep the
+tools, configuration, and CI steps outside the artifact. Do not restore
+dependencies, environment settings, executable tools, or caches from the build runner.
+
+```bash
+set -eu
+if [ "${DOTENC_PRIVATE_KEY_BASE64+x}" = x ] || [ "${DOTENC_PRIVATE_KEY+x}" = x ] || [ "${DOTENC_PRIVATE_KEY_PASSPHRASE+x}" = x ]; then
+  echo "dotenc bootstrap credentials must not be present in the deploy job" >&2
+  exit 1
+fi
+unset NODE_OPTIONS NODE_PATH
+"${WRANGLER:?Set the path to the trusted Wrangler executable}" pages deploy dist --project-name example-site --branch main
+```
+
+Use the project’s actual output directory, project name, and branch. Configure
+runtime secrets in Cloudflare. For an interactive local deployment,
+`wrangler login` and the build share a machine; only use trusted build code.
 
 ## Workers Builds
 
@@ -298,34 +304,34 @@ When an external CI runner owns a Workers build and deployment, give that runner
 a dedicated dotenc identity. Keep Cloudflare's account ID and narrowly scoped
 API token in the CI provider's secret store.
 
-Require provider-supported step-scoped secrets or separate jobs on fresh
-runners. Prefer a split build and deploy so the application build cannot
-inherit the Cloudflare deployment token:
+Use the same two-job split as [Pages Direct Upload](#pages-direct-upload).
+In the build job, run the application build with the dotenc key and no
+Cloudflare credentials. Bundle the Worker into a deployment-ready module.
+Run the artifact checks on the output before handing it to the deploy job.
+
+On a fresh deploy runner, install Wrangler from the reviewed deployment
+lockfile and set `WRANGLER` to its absolute path. Supply a trusted
+`wrangler.jsonc` from the protected deployment revision, with the intended
+Worker name, compatibility date, bindings, and `main` set to `payload/worker.js`.
+Run the upload from that trusted
+configuration directory. Never load configuration from the artifact. Omit custom build commands.
+Download the approved build’s bundled module into `payload/worker.js`. Keep
+the artifact separate from the configuration and tools; the deploy job only
+uploads the module. This example assumes a single bundled JavaScript Worker:
 
 ```bash
-# Build step: expose the dotenc bootstrap secret, not Cloudflare credentials.
-if [ "${CLOUDFLARE_API_TOKEN+x}" = x ] || [ "${CLOUDFLARE_ACCOUNT_ID+x}" = x ]; then
-  echo "Cloudflare credentials must not be present in the build step" >&2
+set -eu
+if [ "${DOTENC_PRIVATE_KEY_BASE64+x}" = x ] || [ "${DOTENC_PRIVATE_KEY+x}" = x ] || [ "${DOTENC_PRIVATE_KEY_PASSPHRASE+x}" = x ]; then
+  echo "dotenc bootstrap credentials must not be present in the deploy job" >&2
   exit 1
 fi
-./node_modules/.bin/dotenc run --strict -e production-build npm run build
-
-# Deploy step: expose Cloudflare credentials, not the dotenc bootstrap secret.
-if [ "${DOTENC_PRIVATE_KEY_BASE64+x}" = x ] || \
-   [ "${DOTENC_PRIVATE_KEY+x}" = x ] || \
-   [ "${DOTENC_PRIVATE_KEY_PASSPHRASE+x}" = x ]; then
-  echo "dotenc bootstrap credentials must not be present in the deploy step" >&2
-  exit 1
-fi
-./node_modules/.bin/wrangler deploy
+unset NODE_OPTIONS NODE_PATH
+"${WRANGLER:?Set the path to the trusted Wrangler executable}" deploy --config wrangler.jsonc --no-bundle
 ```
 
-Ensure `wrangler deploy` does not rerun the secret-dependent build. If Wrangler
-must own a build that needs private values, this generic external-runner path
-cannot isolate the application build from the deployment token. Refactor the
-build into a separate step or use Workers Builds; do not wrap that combined
-operation with `dotenc run`. When the separate build uses a private build-only
-value, run the safe-metadata artifact gate before the deploy job starts.
+Scope the Cloudflare token to this upload. If the framework requires another
+build at deployment time, prepare a prebuilt deployment for that framework or
+use [Workers Builds](#workers-builds).
 
 ## Runtime secrets
 
