@@ -17,7 +17,9 @@ UUIDv4, including same-named files in different directories.
 Upgrade the CLI your editor uses before the first local save or migration.
 **Before anyone commits a v3 file, upgrade the CLI to 0.16.0 or later for
 every teammate, editor integration, CI runner, and deployment.** Older CLIs
-cannot open v3. Check the installed version with `dotenc --version`.
+cannot open v3. Check the installed version with `dotenc --version`. If you use
+the GitHub diff action, update its pin to a v3-capable revision before the
+first v3 commit. [Diff action setup](/docs/ci/github-actions/#redacted-pull-request-diffs)
 
 A changed `dotenc env edit` session upgrades a legacy file on save. An
 unchanged or cancelled session leaves the file as it was. A full replacement

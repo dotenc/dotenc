@@ -5,7 +5,7 @@ description: "Rename environments and migrate profiles with dotenc, the Git-nati
 
 ## Renaming an environment
 
-**Environment format v3 requires dotenc CLI 0.16.0 or later.** Upgrade your local tools before renaming a legacy file, since the rename writes v3. Before anyone commits a v3 file, upgrade every teammate’s CLI (including the one their editor uses), CI runners, and deployments. Older CLIs cannot open the renamed file.
+**Environment format v3 requires dotenc CLI 0.16.0 or later.** Upgrade your local tools before renaming a legacy file, since the rename writes v3. Before anyone commits a v3 file, upgrade every teammate’s CLI (including the one their editor uses), CI runners, and deployments. Older CLIs cannot open the renamed file. If your repository uses the GitHub diff action, update its pin to a revision that reads v3 before committing the rename. The action bundles its own reader. [Diff action setup](/docs/ci/github-actions/#redacted-pull-request-diffs)
 
 Move a v3 environment with your usual filesystem or Git tools. Its UUID is
 stored in the encrypted file’s header. The move preserves its bytes and requires
