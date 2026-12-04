@@ -584,6 +584,25 @@ describe("keyAddCommand", () => {
 		logSpy.mockRestore()
 	})
 
+	test("interactive paste accepts an OpenSSH public key with a comment", async () => {
+		const { publicKey } = crypto.generateKeyPairSync("ed25519")
+		const raw = Buffer.from(
+			publicKey.export({ format: "jwk" }).x ?? "",
+			"base64url",
+		)
+		const wire = Buffer.concat([
+			Buffer.from("0000000b7373682d6564323535313900000020", "hex"),
+			raw,
+		])
+		inputKeyPromptMock.mockResolvedValue(
+			`ssh-ed25519 ${wire.toString("base64")} alice@example.test`,
+		)
+		await keyAddCommand("alice")
+		expect(writes.get(path.join(CWD, ".dotenc", "alice.pub"))).toBe(
+			publicKey.export({ type: "spki", format: "pem" }).toString(),
+		)
+	})
+
 	test("interactive paste mode rejects empty input", async () => {
 		promptSelectMock.mockImplementation(async () => "paste")
 		inputKeyPromptMock.mockImplementation(async () => "")
