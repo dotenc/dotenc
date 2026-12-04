@@ -1,7 +1,6 @@
-# dotenc VS Code Extension
+# VS Code extension
 
-![Visual Studio Marketplace Version](https://img.shields.io/visual-studio-marketplace/v/dotenc.dotenc-vscode-extension)
-![Open VSX Version](https://img.shields.io/open-vsx/v/dotenc/dotenc-vscode-extension)
+[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=dotenc.dotenc-vscode-extension) · [Open VSX](https://open-vsx.org/extension/dotenc/dotenc-vscode-extension)
 
 Open encrypted dotenc environment files as regular dotenv documents in VS Code.
 
@@ -64,5 +63,5 @@ export DOTENC_SKIP_UPDATE_CHECK=1
 
 ## Reference
 
-- Repository: https://github.com/dotenc/dotenc
-- CLI and workflow docs: https://github.com/dotenc/dotenc#readme
+- [Extension source and issues](https://github.com/dotenc/vscode-extension)
+- [CLI and workflow docs](https://github.com/dotenc/dotenc#readme)

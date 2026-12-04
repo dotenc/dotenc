@@ -10,7 +10,8 @@ import { isInteractive } from "../../ui/tty"
 const execFileAsync = promisify(execFile)
 const execAsync = promisify(exec)
 
-const EXTENSION_ID = "dotenc.dotenc"
+const EXTENSION_ID = "dotenc.dotenc-vscode-extension"
+const LEGACY_EXTENSION_ID = "dotenc.dotenc"
 
 const EDITOR_PROTOCOL_URLS: Record<string, string> = {
 	vscode: `vscode:extension/${EXTENSION_ID}`,
@@ -50,8 +51,15 @@ async function addToExtensionsJson(): Promise<void> {
 		json.recommendations = []
 	}
 
-	if (!json.recommendations.includes(EXTENSION_ID)) {
-		json.recommendations.push(EXTENSION_ID)
+	const hasRecommendation = json.recommendations.includes(EXTENSION_ID)
+	if (
+		!hasRecommendation ||
+		json.recommendations.includes(LEGACY_EXTENSION_ID)
+	) {
+		json.recommendations = json.recommendations.filter(
+			(extension) => extension !== LEGACY_EXTENSION_ID,
+		)
+		if (!hasRecommendation) json.recommendations.push(EXTENSION_ID)
 		await fs.writeFile(
 			extensionsJsonPath,
 			JSON.stringify(json, null, 2),

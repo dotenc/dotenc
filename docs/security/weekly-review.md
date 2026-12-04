@@ -10,8 +10,8 @@ Run every Monday at 09:00 America/Sao_Paulo. The Codex automation is
    published CLI version/gitHead. Preserve unrelated changes. Compare upstream
    through Git objects or an isolated checkout; never reset the active worktree.
 2. Inventory all manifests and lockfiles. The root workspace covers `cli/`,
-   `website/`, and `docs-site/` when present in the audited revision; `vscode-extension/` and `scripts/readme-demos/` have independent
-   lockfiles. Include checked-in action bundles, runtime pins, container bases,
+   `website/`, and `docs-site/` when present in the audited revision. Audit
+   `scripts/readme-demos/` and [dotenc/vscode-extension](https://github.com/dotenc/vscode-extension) at their own lockfile roots. Record the extension revision and published versions separately. Include checked-in action bundles, runtime pins, container bases,
    installers, publisher tools, and newly added packages.
 3. Run `bun audit --json` at each lockfile root and `bun audit --prod --json` at
    the repository root. Use `bun why <package>` separately for each finding and
@@ -71,7 +71,7 @@ in the active checkout just to make an audit pass.
 | --- | --- |
 | Repository root | `bun audit --json`; `bun audit --prod --json`; `bun outdated --recursive`; `bun run lint`; `bun run typecheck`; `bun run actions:test-diff`; `bun run actions:check-diff-bundle`; `bun run packages:test-publisher` |
 | `cli/` | `bun run test`; `bun run test:e2e` |
-| `vscode-extension/` | `bun audit --json`; `bun outdated`; `bun run test` |
+| `dotenc/vscode-extension` repository | `bun audit --json`; `bun outdated`; `bun run test` |
 | `website/` | `bun run test` |
 | `docs-site/` (when present) | Root `bun run docs:check`; `bun run docs:test`; `bun run --cwd docs-site validate:cli`; `bun run site:build`; `bun run --cwd docs-site validate:links` |
 | `scripts/readme-demos/` | `bun audit --json`; `bun outdated`; `bun run test` |

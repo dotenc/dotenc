@@ -71,19 +71,9 @@ if [[ "$include_e2e_cli" == "1" ]]; then
 			report_no_func "CLI_COMBINED" "cli/coverage-merged/lcov.info"
 			echo "NOTE: Bun unit LCOV omits FN/FNDA records (summary-only FNF/FNH), so exact merged function coverage with e2e LCOV is not computable."
 		fi
-		report "VSCodeExt" "vscode-extension/coverage/lcov.info"
-		if [[ "$cli_unit_has_fn_details" == "1" ]]; then
-			report "COMBINED" "cli/coverage-merged/lcov.info" "vscode-extension/coverage/lcov.info"
-		else
-			report_no_func "COMBINED" "cli/coverage-merged/lcov.info" "vscode-extension/coverage/lcov.info"
-		fi
 	else
 		echo "NOTE: CLI e2e coverage is reported against runtime bundle paths (e.g. dist/cli.js), so it is shown separately and not merged into source-based totals."
-		report "VSCodeExt" "vscode-extension/coverage/lcov.info"
-		report "COMBINED" "cli/coverage/lcov.info" "vscode-extension/coverage/lcov.info"
 	fi
 else
 	report "CLI" "cli/coverage/lcov.info"
-	report "VSCodeExt" "vscode-extension/coverage/lcov.info"
-	report "COMBINED" "cli/coverage/lcov.info" "vscode-extension/coverage/lcov.info"
 fi

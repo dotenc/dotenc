@@ -679,6 +679,10 @@ envelopes do not have this binding.
 
 ## VS Code Extension Trust Model
 
+The [standalone extension repository](https://github.com/dotenc/vscode-extension)
+owns the extension's source and release workflow. The CLI installer uses
+`dotenc.dotenc-vscode-extension` for editor deep links and workspace recommendations.
+
 The extension declares untrusted workspaces unsupported and gates its tree,
 filesystem, decrypt, encrypt, rotate, delete, install, version, and update paths
 on VS Code Workspace Trust. It does not execute the dotenc CLI while a
@@ -1244,35 +1248,25 @@ The updated authoring pin does not patch older Node installations used for npm.
 
 ## Development and publishing dependencies
 
-The VS Code publishing/test tools and README demo renderer have independent
-lockfiles and are not included in the root dependency audit or the CLI runtime
-package. Audit the repository root, `vscode-extension/`, and
-`scripts/readme-demos/` separately with `bun audit --json`. Their package
-manifests enforce compatible patched versions for known vulnerable transitive
-dependencies. Reassess these constraints with upstream fixes instead of removing
-them solely because the root audit is clean. Electron's embedded browser runtime
-also requires upstream release review beyond npm advisories. The separate tool
-lockfiles pin `follow-redirects` 1.16.2 to strip sensitive headers on redirects
-to unrelated hosts or less secure protocols, including array-form headers,
-custom sensitive-header names and cross-realm arrays. The library retains these
-headers on redirects to related subdomains, which callers must trust. The
-publishing toolchain also overrides affected `qs` versions. The extension
-toolchain pins `glob` 14.0.6 and `minimatch` 11.0.8 to address
-[GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c),
-[GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw), and
-[GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4).
-Package and test runs cover ordinary tooling compatibility; the
-synthetic redirect test exercises the sensitive-header guard. These dependencies
-are not included in the installed extension or CLI runtime.
+The README demo renderer has a separate lockfile and stays outside the CLI
+runtime package. Audit the repository root and `scripts/readme-demos/`
+separately with `bun audit --json`. Review transitive overrides when upstream
+ships fixes. Demo tooling pins `follow-redirects` 1.16.2 to strip sensitive
+headers on redirects to unrelated hosts or less secure protocols, including
+array-form headers, custom sensitive-header names and cross-realm arrays.
+The library retains these headers on redirects to related subdomains, which
+callers must trust. Electron's embedded browser runtime also requires separate
+upstream release review beyond npm advisories.
+
+Audit the [standalone extension](https://github.com/dotenc/vscode-extension)
+at its own lockfile root. Its CI covers the extension tooling and package build.
 
 ### CI dependency verification
 
-Pull requests run registry-advisory audits against all three committed dependency
-graphs: the root workspaces, VS Code extension, and README demo tools, including
-development dependencies. A failed audit blocks its CI check; audit results are
-point-in-time signals and do not prove the absence of vulnerabilities. CI and
-publication installs explicitly freeze their lockfiles, and extension checks
-install the independent extension graph. CI and npm publication checks default
+Pull requests audit the root workspaces and README demo tools, including
+development dependencies. A failed audit blocks its CI check. Advisory results
+reflect the registry data at the time of the check. CI and publication installs
+explicitly freeze their lockfiles. CI and npm publication checks default
 to read-only repository access; the publishing job retains its required OIDC permission.
 
 ## Vulnerability Reporting
