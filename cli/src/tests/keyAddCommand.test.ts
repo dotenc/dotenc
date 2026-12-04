@@ -603,6 +603,61 @@ describe("keyAddCommand", () => {
 		)
 	})
 
+	test("rejects malformed OpenSSH public input before writing an alias", async () => {
+		using error = spyOn(console, "error").mockImplementation(() => {})
+		using _exit = spyOn(process, "exit").mockImplementation((code): never => {
+			throw new Error(`exit(${code})`)
+		})
+
+		await expect(
+			keyAddCommand("alice", { fromString: "ssh-ed25519 invalid" }),
+		).rejects.toThrow("exit(1)")
+		expect(error).toHaveBeenCalledWith(
+			expect.stringContaining("Invalid OpenSSH public key"),
+		)
+		expect(writes.size).toBe(0)
+	})
+
+	test("rejects an encrypted PEM with an incorrect passphrase", async () => {
+		const { privateKey } = crypto.generateKeyPairSync("ed25519")
+		const pem = privateKey
+			.export({
+				type: "pkcs8",
+				format: "pem",
+				cipher: "aes-256-cbc",
+				passphrase: "fixture-passphrase",
+			})
+			.toString()
+		isPassphraseProtectedMock.mockReturnValue(true)
+		process.env.DOTENC_PRIVATE_KEY_PASSPHRASE = "incorrect"
+		using error = spyOn(console, "error").mockImplementation(() => {})
+		using _exit = spyOn(process, "exit").mockImplementation((code): never => {
+			throw new Error(`exit(${code})`)
+		})
+
+		await expect(keyAddCommand("alice", { fromString: pem })).rejects.toThrow(
+			"exit(1)",
+		)
+		expect(error).toHaveBeenCalledWith(
+			expect.stringContaining("Failed to decrypt"),
+		)
+		expect(writes.size).toBe(0)
+	})
+
+	test("interactive paste rejects unrecognized content", async () => {
+		inputKeyPromptMock.mockResolvedValue("invalid public key")
+		using error = spyOn(console, "error").mockImplementation(() => {})
+		using _exit = spyOn(process, "exit").mockImplementation((code): never => {
+			throw new Error(`exit(${code})`)
+		})
+
+		await expect(keyAddCommand("alice")).rejects.toThrow("exit(1)")
+		expect(error).toHaveBeenCalledWith(
+			expect.stringContaining("Invalid public key format"),
+		)
+		expect(writes.size).toBe(0)
+	})
+
 	test("interactive paste mode rejects empty input", async () => {
 		promptSelectMock.mockImplementation(async () => "paste")
 		inputKeyPromptMock.mockImplementation(async () => "")
