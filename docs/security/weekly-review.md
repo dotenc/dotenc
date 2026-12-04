@@ -1,11 +1,55 @@
 # Weekly security review
 
-Run every Monday at 09:00 America/Sao_Paulo. The Codex automation is
-`weekly-dotenc-security-review`, attached to the security-review task.
+Run this procedure on the privately configured security-review schedule. Keep
+automation identifiers, account status, and report storage details outside this
+repository.
+
+## Additional defensive review
+
+When an approved defensive security model is available, use it for threat
+modeling, code review, vulnerability triage, and patch validation of
+dotenc-owned code. Limit reproduction to generated keys and synthetic data in
+disposable environments. Record the actual model and program in the private
+report when exposed; otherwise mark program selection as unverified. Account
+access alone does not prove which program served a request.
+
+This adds a review lens. Keep the independent Grok CLI review before each
+security-remediation commit, final-head CodeRabbit review, required CI, protected
+merge, and public artifact verification. Stay within the authorized security
+routine and its restrictions on live secrets, host upgrades, external targets,
+and public vulnerability disclosure.
+
+## Aikido cross-check
+
+Use the `aikido:aikido-issues` skill each week to triage dotenc's Aikido feed,
+including dependency, code, secret, infrastructure, and container findings that
+apply to the audited revision or published artifacts. First verify that the
+repository is enabled in Aikido, which branch and images it scans, and the time
+and result of its last completed scan. Scheduled scanning is not proof that
+the current review branch was covered. Record relevant issue IDs, severity,
+affected locations, disposition, and scan
+freshness in the dated report without copying secret values. Confirm material
+findings against primary advisories and actual dotenc reachability.
+
+Check automatic coverage before requesting a manual scan. When the current
+default-branch scan is complete and covers the audited revision, do not run a
+redundant full scan solely because the weekly review fired. Use the
+`aikido:scan` skill's path-based scan for code generated or changed during
+remediation, before committing it, even if the scheduled default-branch scan is
+current; that scan has not seen the local patch. Also use a targeted scan when
+automatic coverage is absent, stale, failed, or misses an in-scope branch or
+file. Pass saved file paths, in batches of at most 50, without reading or
+uploading file contents yourself; do not scan unrelated dirty work. Resolve
+actionable results and rescan the affected paths. If the Aikido MCP connection
+or its issue feed is unavailable, inspect the signed-in Aikido repository/feed
+read-only when accessible, record the source and MCP limitation, and continue
+the independent audits and Grok/CodeRabbit gates. Never call an unavailable
+scan or feed a pass.
 
 ## Scope and evidence
 
-1. Read repository instructions and the latest report in `reviews/`. Record the
+1. Read repository instructions and the latest report in the private review
+   archive configured for the automation. Record the
    review date/time zone, local branch/SHA, dirty paths, upstream main SHA, and
    published CLI version/gitHead. Preserve unrelated changes. Compare upstream
    through Git objects or an isolated checkout; never reset the active worktree.
@@ -78,23 +122,26 @@ in the active checkout just to make an audit pass.
 
 ## Deliverable and boundaries
 
-Save `reviews/YYYY-MM-DD.md` with a clear verdict, severity and remediation
-priority, file/line evidence, resolved/fixed versions, primary-source links,
-test results, remaining coverage gaps and changes since the previous review.
+Save a dated report in the private review archive configured for the automation,
+with a clear verdict, severity and remediation priority, file/line evidence,
+resolved/fixed versions, primary-source links, test results, remaining coverage
+gaps and changes since the previous review.
 Keep safe machine-readable dependency evidence beside the report. Report both
 new findings and whether earlier findings remain unresolved.
+Keep this procedure in the repository, but do not recreate
+`docs/security/reviews/` or place per-run reports and evidence in the working tree.
 
-Ivan authorized end-to-end security maintenance on October 5, 2026. Each weekly
-run must remediate available applicable security patches, obtain an independent
+When the private task instructions authorize end-to-end security maintenance,
+remediate available applicable security patches, obtain an independent
 security review through the `grok` CLI, and ship and verify the fixes through the
-normal protected release flow. Do not stop at an audit report or ask again for
-routine scoped remediation/release permission.
+normal protected release flow. This public procedure does not itself grant
+permission to publish or deploy.
 
-This thread owns security maintenance only. Documentation-site feature branches
-and their PRs, including the dependency PR59, belong to the separate docs
-workflow: do not merge or manage their delivery here. Audit their dependencies
-and record relevant security findings, but do not count their PR completion as
-unfinished security-release work. Security reports, README/SECURITY corrections
+Security maintenance does not take over unrelated feature PRs. Documentation-site
+feature delivery belongs to its own workflow: do not merge or manage it here.
+Audit those dependencies and record relevant security findings, but do not
+count their PR completion as unfinished security-release work. Security reports,
+README/SECURITY corrections
 required by a security fix, and this review guidance remain within scope.
 
 1. Use an isolated checkout and preserve unrelated dirty work. Patch every
@@ -116,28 +163,27 @@ required by a security fix, and this review guidance remain within scope.
    and fresh installs. A merged fix or available vendor package is not proof
    of a shipped fix. Recover failed publication through the existing workflow.
 5. Record unavailable fixes, blocked review/CI/credentials or failed artifact
-   verification accurately and notify Ivan with the concrete next action.
+   verification accurately and report the concrete next action.
    Never invent a pass, silently waive an advisory, or weaken security gates.
-   Review unresolved Debian OpenSSH and OpenSSL issues weekly. Ivan removed
-   the separate daily Bookworm checker on October 5, 2026; do not recreate it.
+   Review unresolved Debian OpenSSH and OpenSSL issues in this routine. Do not
+   recreate the retired separate daily Bookworm checker.
    Track upstream/vendor fixes and actual affected-package availability, then
    ship applicable fixes through this routine. Investigate a workaround if a
    reachable attack surface is identified; a version warning is not a patch
    and the npm-only notice does not cover OCI images.
 
-This authorization excludes unrelated features, host upgrades, destructive
+The maintenance scope excludes unrelated features, host upgrades, destructive
 changes, external contact and public vulnerability disclosure. Keep detailed
-unfixed reports and review transcripts local. Notify Ivan of shipped versions,
+unfixed reports and review transcripts local. Report shipped versions,
 verification, meaningful findings or blockers; stay quiet only when no changes,
 fixes or actionable findings remain.
 
-
 ## Runtime mitigation scope
 
-Match application mitigations to demonstrated exposure and severity. Ivan clarified
-on October 5 that unavailable Node/Debian OpenSSL fixes do not justify blocking
-normal dotenc workflows solely for a version string. Use a narrowly scoped
-informational npm-runtime notice when useful, account for vendor backports, and
+Match application mitigations to demonstrated exposure and severity. Unavailable
+Node/Debian OpenSSL fixes do not justify blocking normal dotenc workflows solely
+for a version string. Use a narrowly scoped informational npm-runtime notice
+when useful, account for vendor backports, and
 check Node's linked OpenSSL rather than a potentially unrelated system executable.
 A warning is not a patch and does not establish absence of exploit paths.
 
@@ -165,9 +211,27 @@ collect and address the actionable feedback together, complete the same Grok
 gate, then push one reviewed batch. This reduces avoidable review rounds without
 waiving CodeRabbit's independent review or guaranteeing it finds no new issues.
 
-CodeRabbit's included review allowance can be shared across PRs. Request the
-release PR review first and confirm acceptance before requesting secondary
-reviews. Respect the explicit reset deadline instead of treating a green
-rate-limit status as a completed review. When CI has no execution steps and
+Review-service quotas can apply across PRs. Request the release PR review first
+and confirm acceptance before requesting secondary reviews. Respect an explicit
+reset deadline instead of treating a green rate-limit status as a completed
+review. When CI has no execution steps and
 reports failure to acquire a hosted runner, inspect GitHub's incident status;
 retain the failed attempt and retry without changing source or weakening gates.
+
+When batching verification, record and assert each check’s exit code. A later passing shell command must never mask an earlier failing lint/typecheck/test command. Read the failed diagnostic before calling the batch green.
+
+## Published GitHub Actions
+
+Verify the public wrapper repository and its advertised major tag, plus the
+implementation ref it delegates to. Compare actual defaults and generated
+bundle hashes with the reviewed source; updating a monorepo template does not
+publish that wrapper. Keep explicit caller version overrides working.
+
+Read each repository's rulesets as well as legacy branch protection; a 404 from
+the legacy endpoint alone does not establish absence of protection. Require
+exact-head independent review before a normal protected merge. Follow the
+documented moving-major-tag release flow and verify the public ref and bytes.
+Before advancing a shared implementation ref, inspect its complete Actions
+diff for unrelated, unshipped features; keep those in their own workflow.
+
+A Grok CLI empty or unmapped tools allowlist can leave the full toolset available. Check warnings and the actual transcript before claiming tools were disabled. A turn-budget exhaustion is not a verdict; retain it and require an explicit final review result.
