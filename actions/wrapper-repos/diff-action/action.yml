@@ -27,7 +27,7 @@ runs:
   using: composite
   steps:
     - id: diff
-      uses: dotenc/dotenc/actions/diff@20fee1a169f7ce07215e6d13b294db3b7689f729
+      uses: dotenc/dotenc/actions/diff@040f577c8ca1b614150f2d17b8d09e35fea62839
       with:
         github-token: ${{ inputs.github-token }}
         comment: ${{ inputs.comment }}

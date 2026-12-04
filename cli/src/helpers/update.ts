@@ -1,4 +1,5 @@
 import { readFileSync, realpathSync } from "node:fs"
+import { type CliRelease, registryReleaseSchema } from "../schemas/cliRelease"
 
 export type InstallMethod =
 	| "homebrew"
@@ -172,7 +173,7 @@ export const compareVersions = (left: string, right: string): number => {
 export const isVersionNewer = (candidate: string, current: string): boolean =>
 	compareVersions(candidate, current) > 0
 
-type FetchLatestVersionOptions = {
+type FetchLatestReleaseOptions = {
 	fetchImpl?: (
 		input: string,
 		init?: {
@@ -181,14 +182,14 @@ type FetchLatestVersionOptions = {
 		},
 	) => Promise<{
 		ok: boolean
-		json: () => Promise<{ version?: unknown }>
+		json: () => Promise<unknown>
 	}>
 	timeoutMs?: number
 }
 
-export const fetchLatestVersion = async (
-	options: FetchLatestVersionOptions = {},
-): Promise<string | null> => {
+export const fetchLatestRelease = async (
+	options: FetchLatestReleaseOptions = {},
+): Promise<CliRelease | null> => {
 	const fetchImpl = options.fetchImpl ?? fetch
 	const timeoutMs = options.timeoutMs ?? 1500
 	const controller = new AbortController()
@@ -206,8 +207,12 @@ export const fetchLatestVersion = async (
 			return null
 		}
 
-		const payload = (await response.json()) as { version?: unknown }
-		return typeof payload.version === "string" ? payload.version : null
+		const result = registryReleaseSchema.safeParse(await response.json())
+		if (!result.success) return null
+		return {
+			version: result.data.version,
+			environmentFormats: result.data.dotenc?.environmentFormats,
+		}
 	} catch {
 		return null
 	} finally {

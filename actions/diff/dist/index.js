@@ -11651,6 +11651,31 @@ var import_node_path = __toESM(require("node:path"), 1);
 // cli/src/helpers/getEnvironmentByPath.ts
 var import_node_fs = require("node:fs");
 var import_promises = __toESM(require("node:fs/promises"), 1);
+// cli/package.json
+var version2 = "0.16.0";
+var dotenc = {
+  environmentFormats: [1, 2, 3]
+};
+
+// cli/src/helpers/environmentCompatibility.ts
+var newestReadableFormat = Math.max(...dotenc.environmentFormats);
+
+class UnsupportedEnvironmentFormatError extends Error {
+  format;
+  constructor(format) {
+    super(`Environment format v${format} is newer than v${newestReadableFormat}, the newest format dotenc CLI ${version2} can read.`);
+    this.format = format;
+  }
+  describe(release) {
+    if (release?.environmentFormats?.includes(this.format)) {
+      return `${this.message} CLI ${release.version} supports v${this.format}. Use that release to open this file.`;
+    }
+    if (release?.environmentFormats) {
+      return `${this.message} CLI ${release.version} also does not list support for v${this.format}.`;
+    }
+    return `${this.message} Check the dotenc release notes for a compatible CLI.`;
+  }
+}
 
 // cli/src/helpers/parseEnvironmentDocument.ts
 class InvalidJsonEnvelope extends Error {
@@ -11760,7 +11785,12 @@ var parseEnvironmentDocument = (source) => {
   if (Buffer.byteLength(source, "utf-8") > ENVIRONMENT_DIFF_LIMITS.maxFileBytes || hasDuplicateJsonMembers(source)) {
     throw new InvalidJsonEnvelope;
   }
-  return environmentSchema.parse(JSON.parse(source));
+  const document = JSON.parse(source);
+  const version = document?.version;
+  if (typeof version === "number" && Number.isSafeInteger(version) && version > newestReadableFormat) {
+    throw new UnsupportedEnvironmentFormatError(version);
+  }
+  return environmentSchema.parse(document);
 };
 
 // cli/src/helpers/getEnvironmentByPath.ts
@@ -11823,7 +11853,9 @@ var getEnvironmentByPath = async (filePath) => {
   const raw = await readEncryptedEnvironmentFileByPath(filePath);
   try {
     return parseEnvironmentDocument(raw);
-  } catch {
+  } catch (error) {
+    if (error instanceof UnsupportedEnvironmentFormatError)
+      throw error;
     throw new Error("Failed to parse the environment file. Please ensure it is a valid JSON file.");
   }
 };

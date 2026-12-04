@@ -10,6 +10,7 @@ import {
 import * as realFs from "node:fs"
 import path from "node:path"
 import type { DecryptEnvironmentDataContext } from "../helpers/decryptEnvironment"
+import { UnsupportedEnvironmentFormatError } from "../helpers/environmentCompatibility"
 
 const ROOT = "/workspace"
 const SUBDIR = path.join(ROOT, "packages", "web")
@@ -479,6 +480,36 @@ describe("runCommand", () => {
 		expect(diagnostics).not.toContain("sensitive raw detail")
 		errSpy.mockRestore()
 		exitSpy.mockRestore()
+	})
+
+	test.each([
+		{
+			release: { version: "0.17.0", environmentFormats: [3] as number[] },
+			hint: "CLI 0.17.0 also does not list support for v4",
+		},
+		{ release: undefined, hint: "Check the dotenc release notes" },
+	])("rejects a future required layer and explains unconfirmed update support", async ({
+		release,
+		hint,
+	}) => {
+		const log = spyOn(console, "error").mockImplementation(() => {})
+		const exit = spyOn(process, "exit").mockImplementation((code): never => {
+			throw new Error(`exit(${code})`)
+		})
+		try {
+			existsSyncMock.mockReturnValue(true)
+			getEnvironmentByPath.mockRejectedValue(
+				new UnsupportedEnvironmentFormatError(4),
+			)
+			await expect(
+				runCommand("node", [], { env: "development", latestRelease: release }),
+			).rejects.toThrow("exit(1)")
+			expect(log).toHaveBeenCalledWith(expect.stringContaining(hint))
+			expect(spawnMock).not.toHaveBeenCalled()
+		} finally {
+			log.mockRestore()
+			exit.mockRestore()
+		}
 	})
 
 	test("always fails when a required environment cannot load", async () => {

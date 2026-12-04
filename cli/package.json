@@ -1,6 +1,9 @@
 {
   "name": "@dotenc/cli",
-  "version": "0.15.8",
+  "version": "0.16.0",
+  "dotenc": {
+    "environmentFormats": [1, 2, 3]
+  },
   "description": "\ud83d\udd10 Git-native encrypted environments powered by your SSH keys",
   "author": "Ivan Filho <i@ivanfilho.com>",
   "license": "MIT",

@@ -26,7 +26,7 @@ Runtime decryption is the recommended path for server applications. Add a
     "inputs": [
       "...",
       {
-        "image": "ghcr.io/dotenc/cli:0.15.8",
+        "image": "ghcr.io/dotenc/cli:0.16.0",
         "include": ["/usr/local/bin/dotenc"]
       }
     ],
@@ -70,7 +70,7 @@ Then use the wrapper as the start command:
     "inputs": [
       "...",
       {
-        "image": "ghcr.io/dotenc/cli:0.15.8",
+        "image": "ghcr.io/dotenc/cli:0.16.0",
         "include": ["/usr/local/bin/dotenc"]
       }
     ],
@@ -102,7 +102,7 @@ existing build command and replace `<build-command>` below:
       "inputs": [
         "...",
         {
-          "image": "ghcr.io/dotenc/cli:0.15.8",
+          "image": "ghcr.io/dotenc/cli:0.16.0",
           "include": ["/usr/local/bin/dotenc"]
         }
       ],

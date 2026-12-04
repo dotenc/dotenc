@@ -15,6 +15,7 @@ import {
 	discoverPossibleLegacyProfiles,
 } from "../helpers/discoverPersonalProfiles"
 import { encryptDataKey } from "../helpers/encryptDataKey"
+import { UnsupportedEnvironmentFormatError } from "../helpers/environmentCompatibility"
 import { getKeyFingerprint } from "../helpers/getKeyFingerprint"
 import type { Environment } from "../schemas/environment"
 
@@ -137,6 +138,24 @@ const authenticatedEnvelope = async (
 }
 
 describe("discoverPersonalProfiles", () => {
+	test("reports a future format without attempting decryption or selecting the profile", async () => {
+		const files = deps({ [ROOT]: [".env.personal.alice.enc"], [SUBDIR]: [] })
+		const error = new UnsupportedEnvironmentFormatError(4)
+		files.getEnvironmentByPath.mockRejectedValue(error)
+		const onUnsupportedFormat = mock()
+		const result = await discoverPersonalProfiles(
+			{
+				invocationDir: SUBDIR,
+				decryptionContext: context,
+				onUnsupportedFormat,
+			},
+			files,
+		)
+		expect(onUnsupportedFormat).toHaveBeenCalledWith("personal.alice", error)
+		expect(result.accessible).toEqual([])
+		expect(files.decryptEnvironmentData).not.toHaveBeenCalled()
+	})
+
 	test("checks every ancestor layer and deduplicates profiles", async () => {
 		const testDeps = deps({
 			[ROOT]: [

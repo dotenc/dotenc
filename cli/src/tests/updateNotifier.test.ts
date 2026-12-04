@@ -15,6 +15,31 @@ const stripAnsi = (value: string) => value.replace(ansiPattern, "")
 const now = Date.parse("2026-02-18T12:00:00.000Z")
 
 describe("maybeNotifyAboutUpdate", () => {
+	test("a refresh replaces compatibility metadata along with its version", async () => {
+		const config = {
+			update: {
+				latestVersion: "0.20.0",
+				latestEnvironmentFormats: [1, 2, 3, 4],
+				lastCheckedAt: "2000-01-01T00:00:00Z",
+			},
+		}
+		const result = await maybeNotifyAboutUpdate({
+			args: ["dev"],
+			isInteractive: () => true,
+			detectInstallMethod: () => "binary",
+			currentVersion: "0.16.0",
+			getHomeConfig: async () => config,
+			setHomeConfig: async (next) => {
+				Object.assign(config, next)
+			},
+			fetchLatestRelease: async () => ({ version: "0.21.0" }),
+			log: () => {},
+		})
+		expect(result?.version).toBe("0.21.0")
+		expect(result?.environmentFormats).toBeUndefined()
+		expect(config.update.latestEnvironmentFormats).toBeNull()
+	})
+
 	test("logs update notice and persists notified version", async () => {
 		let config: { update?: UpdateConfig | null; editor?: string | null } = {}
 		const logs: string[] = []
@@ -29,7 +54,7 @@ describe("maybeNotifyAboutUpdate", () => {
 			setHomeConfig: async (next) => {
 				config = next
 			},
-			fetchLatestVersion: async () => "0.6.0",
+			fetchLatestRelease: async () => ({ version: "0.6.0" }),
 			log: (message: string) => {
 				logs.push(message)
 			},
@@ -64,9 +89,9 @@ describe("maybeNotifyAboutUpdate", () => {
 			currentVersion: "0.5.0",
 			getHomeConfig: async () => ({}),
 			setHomeConfig: async () => {},
-			fetchLatestVersion: async () => {
+			fetchLatestRelease: async () => {
 				fetchCalls += 1
-				return "0.6.0"
+				return { version: "0.6.0" }
 			},
 			log: () => {},
 		})
@@ -93,9 +118,9 @@ describe("maybeNotifyAboutUpdate", () => {
 			setHomeConfig: async () => {
 				persistCalls += 1
 			},
-			fetchLatestVersion: async () => {
+			fetchLatestRelease: async () => {
 				fetchCalls += 1
-				return "0.6.0"
+				return { version: "0.6.0" }
 			},
 			log: (message: string) => {
 				logs.push(message)
@@ -122,9 +147,9 @@ describe("maybeNotifyAboutUpdate", () => {
 				throw new Error("transient read failure")
 			},
 			setHomeConfig: async () => {},
-			fetchLatestVersion: async () => {
+			fetchLatestRelease: async () => {
 				fetchCalls += 1
-				return "0.6.0"
+				return { version: "0.6.0" }
 			},
 			log: (message: string) => {
 				logs.push(message)
@@ -151,9 +176,9 @@ describe("maybeNotifyAboutUpdate", () => {
 			currentVersion: "0.5.0",
 			getHomeConfig: async () => ({}),
 			setHomeConfig: async () => {},
-			fetchLatestVersion: async () => {
+			fetchLatestRelease: async () => {
 				fetchCalls += 1
-				return "0.6.0"
+				return { version: "0.6.0" }
 			},
 			log: () => {},
 		})
@@ -172,9 +197,9 @@ describe("maybeNotifyAboutUpdate", () => {
 			currentVersion: "0.5.0",
 			getHomeConfig: async () => ({}),
 			setHomeConfig: async () => {},
-			fetchLatestVersion: async () => {
+			fetchLatestRelease: async () => {
 				fetchCalls += 1
-				return "0.6.0"
+				return { version: "0.6.0" }
 			},
 			log: () => {},
 		})
@@ -199,9 +224,9 @@ describe("maybeNotifyAboutUpdate", () => {
 				},
 			}),
 			setHomeConfig: async () => {},
-			fetchLatestVersion: async () => {
+			fetchLatestRelease: async () => {
 				fetchCalls += 1
-				return "0.7.0"
+				return { version: "0.7.0" }
 			},
 			log: (message: string) => {
 				logs.push(message)
@@ -230,7 +255,7 @@ describe("maybeNotifyAboutUpdate", () => {
 				},
 			}),
 			setHomeConfig: async () => {},
-			fetchLatestVersion: async () => "0.6.0",
+			fetchLatestRelease: async () => ({ version: "0.6.0" }),
 			log: (message: string) => {
 				logs.push(message)
 			},
@@ -260,9 +285,9 @@ describe("maybeNotifyAboutUpdate", () => {
 				return {}
 			},
 			setHomeConfig: async () => unexpectedCall(),
-			fetchLatestVersion: async () => {
+			fetchLatestRelease: async () => {
 				unexpectedCall()
-				return "0.6.0"
+				return { version: "0.6.0" }
 			},
 			log: unexpectedCall,
 		})
@@ -289,9 +314,9 @@ describe("maybeNotifyAboutUpdate", () => {
 					latestVersion: "0.6.0",
 				},
 			}),
-			fetchLatestVersion: async () => {
+			fetchLatestRelease: async () => {
 				fetchCalls++
-				return "0.6.0"
+				return { version: "0.6.0" }
 			},
 			setHomeConfig: async () => {
 				persistCalls++
@@ -314,7 +339,7 @@ describe("maybeNotifyAboutUpdate", () => {
 			detectInstallMethod: () => "npm",
 			now: () => now,
 			getHomeConfig: async () => ({ update: { lastCheckedAt } }),
-			fetchLatestVersion: async () => {
+			fetchLatestRelease: async () => {
 				fetchCalls++
 				return null
 			},
@@ -346,9 +371,9 @@ describe("maybeNotifyAboutUpdate", () => {
 				setHomeConfig: async (next) => {
 					config = next
 				},
-				fetchLatestVersion: async () => {
+				fetchLatestRelease: async () => {
 					fetchCalls++
-					return latestVersion
+					return latestVersion ? { version: latestVersion } : null
 				},
 				log: (message) => logs.push(message),
 			})
@@ -384,9 +409,9 @@ describe("maybeNotifyAboutUpdate", () => {
 			setHomeConfig: async (next) => {
 				config = { ...next, editor: next.editor ?? undefined }
 			},
-			fetchLatestVersion: async () => {
+			fetchLatestRelease: async () => {
 				config = editor ? { editor } : {}
-				return "0.6.0"
+				return { version: "0.6.0" }
 			},
 			log: () => {},
 		})
@@ -407,7 +432,7 @@ describe("maybeNotifyAboutUpdate", () => {
 				return {}
 			},
 			setHomeConfig,
-			fetchLatestVersion: async () => {
+			fetchLatestRelease: async () => {
 				fetched = true
 				return null
 			},
@@ -428,7 +453,7 @@ describe("maybeNotifyAboutUpdate", () => {
 				setHomeConfig: async () => {
 					throw new Error("read-only home")
 				},
-				fetchLatestVersion: async () => null,
+				fetchLatestRelease: async () => null,
 				log: () => {},
 			}),
 		).resolves.toBeUndefined()
@@ -439,7 +464,7 @@ describe("npm OpenSSL notice", () => {
 	test("warns once per runtime version and still performs the update check", async () => {
 		let config = {}
 		const log = mock(() => {})
-		const fetchLatestVersion = mock(async () => null)
+		const fetchLatestRelease = mock(async () => null)
 		const deps = {
 			isInteractive: () => true,
 			args: ["dev"],
@@ -450,19 +475,19 @@ describe("npm OpenSSL notice", () => {
 				config = next
 			},
 			log,
-			fetchLatestVersion,
+			fetchLatestRelease,
 		}
 		await maybeNotifyAboutUpdate(deps)
 		await maybeNotifyAboutUpdate(deps)
 		expect(log).toHaveBeenCalledTimes(1)
-		expect(fetchLatestVersion).toHaveBeenCalledTimes(1)
+		expect(fetchLatestRelease).toHaveBeenCalledTimes(1)
 		expect(config).toMatchObject({
 			update: { notifiedOpenSslVersion: "3.5.8", latestVersion: null },
 		})
 	})
 	test("skips the OpenSSL notice when persistence fails and still fetches updates", async () => {
 		const log = mock(() => {})
-		const fetchLatestVersion = mock(async () => null)
+		const fetchLatestRelease = mock(async () => null)
 		const deps = {
 			isInteractive: () => true,
 			args: ["dev"],
@@ -473,12 +498,12 @@ describe("npm OpenSSL notice", () => {
 				throw new Error("read-only config")
 			},
 			log,
-			fetchLatestVersion,
+			fetchLatestRelease,
 		}
 		await maybeNotifyAboutUpdate(deps)
 		await maybeNotifyAboutUpdate(deps)
 		expect(log).not.toHaveBeenCalled()
-		expect(fetchLatestVersion).toHaveBeenCalledTimes(2)
+		expect(fetchLatestRelease).toHaveBeenCalledTimes(2)
 	})
 	test("persists the runtime marker before displaying the notice", async () => {
 		const events: string[] = []
@@ -494,7 +519,7 @@ describe("npm OpenSSL notice", () => {
 			log: () => {
 				events.push("notice")
 			},
-			fetchLatestVersion: async () => {
+			fetchLatestRelease: async () => {
 				events.push("fetch")
 				return null
 			},
@@ -512,7 +537,9 @@ describe("npm OpenSSL notice", () => {
 		const persist = mock(async (next: unknown) => {
 			file = JSON.stringify(next)
 		})
-		const fetchLatestVersion = mock(async () => latest)
+		const fetchLatestRelease = mock(async () =>
+			latest ? { version: latest } : null,
+		)
 		const log = mock(() => {})
 		await maybeNotifyAboutUpdate({
 			isInteractive: () => true,
@@ -524,12 +551,12 @@ describe("npm OpenSSL notice", () => {
 				throw new Error("invalid update field")
 			},
 			setHomeConfig: persist,
-			fetchLatestVersion,
+			fetchLatestRelease,
 			log,
 		})
 		expect(file).toBe(original)
 		expect(persist).not.toHaveBeenCalled()
-		expect(fetchLatestVersion).toHaveBeenCalledTimes(1)
+		expect(fetchLatestRelease).toHaveBeenCalledTimes(1)
 		expect(log).toHaveBeenCalledTimes(latest ? 1 : 0)
 	})
 
@@ -551,7 +578,7 @@ describe("npm OpenSSL notice", () => {
 			runtimeVersions: { openssl: "3.5.8" },
 			getHomeConfig: async () => ({}),
 			setHomeConfig: async () => {},
-			fetchLatestVersion: async () => null,
+			fetchLatestRelease: async () => null,
 			log,
 		})
 		expect(log).not.toHaveBeenCalled()

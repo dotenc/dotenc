@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
 
+import type { discoverPersonalProfiles } from "../helpers/discoverPersonalProfiles"
+import { UnsupportedEnvironmentFormatError } from "../helpers/environmentCompatibility"
+
 type LegacyProfileCandidate = {
 	name: string
 	layerCount: number
@@ -15,10 +18,12 @@ const runCommandMock = mock(
 )
 const promptSelectMock = mock(async () => "bob")
 const isInteractiveMock = mock(() => true)
-const discoverPersonalProfilesMock = mock(async (_options?: unknown) => ({
-	discovered: ["personal.alice"],
-	accessible: ["personal.alice"],
-}))
+const discoverPersonalProfilesMock = mock(
+	async (_options: Parameters<typeof discoverPersonalProfiles>[0]) => ({
+		discovered: ["personal.alice"],
+		accessible: ["personal.alice"],
+	}),
+)
 const discoverLegacyProfileMock = mock(
 	async (
 		_name: string,
@@ -74,10 +79,41 @@ beforeEach(() => {
 })
 
 describe("devCommand", () => {
+	test("reports a format mismatch only for the requested profile and preserves the non-strict fallback", async () => {
+		const log = spyOn(console, "error").mockImplementation(() => {})
+		const error = new UnsupportedEnvironmentFormatError(4)
+		discoverPersonalProfilesMock.mockImplementation(async (options) => {
+			options.onUnsupportedFormat?.("personal.alice", error)
+			options.onUnsupportedFormat?.("personal.bob", error)
+			return { discovered: ["personal.alice", "personal.bob"], accessible: [] }
+		})
+		try {
+			await devCommand(
+				"node",
+				[],
+				{ profile: "alice" },
+				{ version: "0.20.0", environmentFormats: [3, 4] },
+			)
+			expect(log).toHaveBeenCalledWith(
+				expect.stringContaining("personal.alice: Environment format v4"),
+			)
+			expect(log).toHaveBeenCalledWith(
+				expect.stringContaining("CLI 0.20.0 supports v4"),
+			)
+			expect(log).not.toHaveBeenCalledWith(
+				expect.stringContaining("personal.bob"),
+			)
+			expect(runCommandMock.mock.calls[0][2].env).toBe("development")
+		} finally {
+			log.mockRestore()
+		}
+	})
+
 	test("auto-selects the only accessible personal profile", async () => {
 		await devCommand("node", ["app.js"], {})
 
 		expect(discoverPersonalProfilesMock).toHaveBeenCalledWith({
+			onUnsupportedFormat: expect.any(Function),
 			invocationDir: process.cwd(),
 			localOnly: undefined,
 			decryptionContext,

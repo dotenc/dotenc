@@ -267,10 +267,9 @@ program
 	)
 	.passThroughOptions()
 	.description("run with development and an accessible personal.* environment")
-	.hook("preAction", async () => {
-		await maybeNotifyAboutUpdate()
-	})
-	.action((command, args, options) => devCommand(command, args, options))
+	.action(async (command, args, options) =>
+		devCommand(command, args, options, await maybeNotifyAboutUpdate()),
+	)
 
 const withDoctorOptions = (command: Command) =>
 	command

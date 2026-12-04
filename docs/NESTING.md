@@ -81,7 +81,7 @@ Enable consistent dotenc usage in monorepos and subfolders with:
   provider, mutates project or local configuration, reads plaintext `.env`
   contents, or decrypts encrypted environment content. It validates bounded
   envelopes and unwraps matching data-key copies only.
-- `doctor migrate` upgrades legacy files in the selected scope. With
+- On CLI 0.16.0 or later, `doctor migrate` upgrades legacy files in the selected scope to v3. With
   `--profile`, it upgrades only that profile’s layers.
 
 ---

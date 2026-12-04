@@ -14,7 +14,7 @@ Open encrypted dotenc environment files as regular dotenv documents in VS Code.
 
 ## Prerequisites
 
-- `dotenc` CLI `0.9.0` or newer.
+- `dotenc` CLI 0.9.0 or later. Opening or saving v3 environments requires CLI 0.16.0 or later.
 - A dotenc project initialized in your workspace.
 - A trusted VS Code workspace. The extension does not decrypt, encrypt, manage
   environments, install, or execute the CLI in an untrusted workspace.
@@ -26,6 +26,8 @@ curl -fsSL https://dotenc.org/install.sh | sh
 ```
 
 ## Usage
+
+Saving a legacy environment in VS Code with CLI 0.16.0 or later writes it in v3 format. Before committing that save, upgrade the CLI on teammates’ machines, in their editors, in CI, and in deployments to 0.16.0 or later. If you use the GitHub diff action, update its pin to a revision that reads v3. The action bundles its own reader. [Diff action setup](https://dotenc.org/docs/ci/github-actions/#redacted-pull-request-diffs)
 
 - Open any `.env.<environment>.enc` file in VS Code.
 - Or run `dotenc: Open Decrypted Environment` from the Command Palette.

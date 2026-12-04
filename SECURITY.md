@@ -113,7 +113,7 @@ does not establish who authored a complete replacement envelope: a trusted Git
 writer who can replace the envelope and its wrapped data key remains inside the
 threat model's trust boundary.
 
-New files use v3. Each file gets a public, canonical lowercase UUIDv4 from
+CLI 0.16.0 introduced v3 for new files. Earlier CLIs cannot read v3. Each file gets a public, canonical lowercase UUIDv4 from
 `node:crypto.randomUUID()`. AES-256-GCM authenticates the ASCII bytes of
 `dotenc:env:v3`, one zero byte, and the 36 ASCII bytes of the hyphenated ID.
 The ID persists across edits, data-key rotation, and access changes. Altering
@@ -1066,7 +1066,7 @@ implementation actions in `actions/`, which are thin wrappers around the dotenc
 CLI:
 
 - `actions/setup` installs `@dotenc/cli` through npm. Its default is the exact
-  CLI package version shipped with this repository (`0.15.8`), not npm's
+  CLI package version shipped with this repository (`0.16.0`), not npm's
   mutable `latest` tag. Pin the action ref to a commit when workflows also need
   an immutable action implementation.
 - `actions/run` writes the requested command to a temporary script and executes
@@ -1214,7 +1214,10 @@ run on the user-provided Node.js runtime, which must be kept patched separately.
 
 The CLI queries public npm version metadata before an interactive `dev` action.
 Both stdin and stdout must be terminals. The request carries no project keys or
-environment contents. Attempts, including failures, are cached for 24 hours in
+environment contents. Starting in CLI 0.16.0 the same response provides the
+published release’s `dotenc.environmentFormats` list. A newer file header is
+used only for a local compatibility diagnostic. It cannot select a registry
+URL, install an update, or bypass envelope validation. Attempts, including failures, are cached for 24 hours in
 the protected home configuration. Cache writes merge changed fields into a
 fresh configuration read so preferences saved during the registry request are
 preserved. A persistence failure permits a later retry.

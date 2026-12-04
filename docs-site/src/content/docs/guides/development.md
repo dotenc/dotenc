@@ -59,3 +59,22 @@ dotenc run -e alice bun run test
 ```
 
 For existing personal environments, follow the [migration guide](/docs/guides/rename/).
+
+## When a file needs a newer CLI
+
+If a development or personal environment declares a format newer than your CLI
+can read, `dotenc dev` reports the file’s format and the highest one your CLI
+supports. On interactive installs that check npm for updates, it uses the
+latest release’s declared formats to tell you whether upgrading will help.
+It reuses the 24-hour update cache, including when the update notice was
+already shown. Piped commands report the local mismatch offline.
+
+Starting with CLI 0.16.0, each npm release lists the environment formats it can
+read. To check a specific release, run:
+
+```sh
+npm view @dotenc/cli@0.16.0 dotenc.environmentFormats --json
+```
+
+For 0.16.0 the list is `[1, 2, 3]`. A release without this field has not
+declared its compatibility. Older installed CLIs keep their original diagnostics.

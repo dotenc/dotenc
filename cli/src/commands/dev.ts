@@ -8,6 +8,7 @@ import {
 	toPersonalEnvironmentName,
 } from "../helpers/discoverPersonalProfiles"
 import { validateEnvironmentName } from "../helpers/validateEnvironmentName"
+import type { CliRelease } from "../schemas/cliRelease"
 import { promptSelect } from "../ui/prompts"
 import { isInteractive } from "../ui/tty"
 import { runCommand } from "./run"
@@ -50,12 +51,21 @@ export const devCommand = async (
 	command: string,
 	args: string[],
 	options: Options = {},
+	latestRelease?: CliRelease,
 ) => {
 	const decryptionContext = createDecryptEnvironmentDataContext()
 	try {
 		let discovery: Awaited<ReturnType<typeof discoverPersonalProfiles>>
 		try {
 			discovery = await discoverPersonalProfiles({
+				onUnsupportedFormat(name, error) {
+					if (
+						options.profile === undefined ||
+						name === toPersonalEnvironmentName(options.profile)
+					) {
+						console.error(`${name}: ${error.describe(latestRelease)}`)
+					}
+				},
 				invocationDir: process.cwd(),
 				localOnly: options.localOnly,
 				decryptionContext,
@@ -167,6 +177,7 @@ export const devCommand = async (
 			strict: options.strict,
 			allowProcessEnv: options.allowProcessEnv,
 			requiredEnvs: ["development"],
+			latestRelease,
 			decryptionContext,
 		})
 	} finally {

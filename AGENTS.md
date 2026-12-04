@@ -42,6 +42,9 @@ Notes:
   including failures, for 24 hours. The extension has its own update check.
   Read the current home configuration before merging cache changes so a
   registry request does not overwrite editor preferences saved during the wait.
+- When the CLI learns to read an environment format, update
+  `dotenc.environmentFormats` in `cli/package.json`. Interactive `dev` uses
+  this published list to identify a compatible update for a newer file.
 - For every PR, check `README.md` and `SECURITY.md` against the actual product
   behavior. Keep the README simplicity- and DX-first, with a quick start and
   simple examples at the top and links to the full documentation. Keep SECURITY
@@ -147,6 +150,8 @@ Coverage:
   `actions/setup/action.yml` and
   `actions/wrapper-repos/setup-action/action.yml`; the setup action must not
   default to npm's mutable `latest` tag.
+- Put release-specific upgrade instructions in `docs/releases/<CLI version>.md`.
+  The release workflow includes that file above the generated GitHub changelog.
 - The default OCI runtime is Debian 13 Trixie; retain Bookworm package-install compatibility tests separately. OCI builds must refresh distribution packages and pass `scripts/check-image-security.sh`; see `docs-site/src/content/docs/ci/containers.md` for package floors and vendor-backport limitations.
 - Validate both JS entrypoint (`dist/cli.js`) and compiled binary when changing CLI build/packaging behavior.
 - Verify releases against the merged commit: npm `gitHead`, the GitHub release tag, and checksum-matched published binaries. A successful merge alone does not confirm publication.

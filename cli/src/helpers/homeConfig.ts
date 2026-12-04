@@ -4,9 +4,12 @@ import os from "node:os"
 import path from "node:path"
 import { z } from "zod"
 
+import { readableFormatListSchema } from "../schemas/cliRelease"
+
 const updateConfigSchema = z.object({
 	lastCheckedAt: z.string().nullish(),
 	latestVersion: z.string().nullish(),
+	latestEnvironmentFormats: readableFormatListSchema.nullish().catch(undefined),
 	notifiedVersion: z.string().nullish(),
 	notifiedOpenSslVersion: z.string().nullish(),
 })
