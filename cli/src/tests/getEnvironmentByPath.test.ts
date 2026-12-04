@@ -9,6 +9,7 @@ import {
 import os from "node:os"
 import path from "node:path"
 import pkg from "../../package.json"
+import { UnsupportedEnvironmentFormatError } from "../helpers/environmentCompatibility"
 import { getEnvironmentByPath } from "../helpers/getEnvironmentByPath"
 import type { Environment } from "../schemas/environment"
 
@@ -167,6 +168,14 @@ describe("getEnvironmentByPath", () => {
 				/Failed to parse the environment file/,
 			)
 		}
+	})
+
+	test("distinguishes a future format from malformed JSON", async () => {
+		const filePath = path.join(tmpDir, "future-format.enc")
+		writeFileSync(filePath, '{"version":4}')
+		await expect(getEnvironmentByPath(filePath)).rejects.toBeInstanceOf(
+			UnsupportedEnvironmentFormatError,
+		)
 	})
 
 	test("rejects ambiguous future headers before giving compatibility advice", async () => {
