@@ -947,7 +947,7 @@ the wrapped child command starts.
 
 ### Update checks
 
-The CLI checks for new versions when you run `dotenc dev` and prints a notification when an update is available. Native Linux packages use their package manager's update channel instead.
+During interactive `dotenc dev`, the CLI checks npm for a newer version when both stdin and stdout are terminals. It caches each attempt for 24 hours when it can save its home configuration, including failed requests. Piped runs, help, and `dotenc run` skip the check. Native Linux packages use their package manager's update channel instead.
 
 For npm installations, `dotenc dev` also shows a one-time notice if Node's
 OpenSSL version predates the reviewed certificate-processing fix. Commands

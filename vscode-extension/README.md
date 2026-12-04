@@ -56,7 +56,7 @@ It checks for a newer CLI version lazily after the first actual dotenc CLI
 operation, and version/install/update helpers run outside the workspace
 directory.
 
-To disable CLI update checks:
+To disable the extension’s check for a newer CLI:
 
 ```sh
 export DOTENC_SKIP_UPDATE_CHECK=1

@@ -1173,9 +1173,20 @@ build pin does not update binaries already installed by users. Those receive
 the new runtime only through a newly built dotenc release. npm installations
 run on the user-provided Node.js runtime, which must be kept patched separately.
 
+### CLI update checks
+
+The CLI queries public npm version metadata before an interactive `dev` action.
+Both stdin and stdout must be terminals. The request carries no project keys or
+environment contents. Attempts, including failures, are cached for 24 hours in
+the protected home configuration. Cache writes merge changed fields into a
+fresh configuration read so preferences saved during the registry request are
+preserved. A persistence failure permits a later retry.
+Native Linux package installs use the system package manager for updates.
+`DOTENC_SKIP_UPDATE_CHECK` controls the VS Code extension’s independent check.
+
 ### npm runtime security notice
 
-On npm installations with home configuration available, `dotenc dev` warns
+On npm installations with home configuration available, interactive `dotenc dev` warns
 once per affected OpenSSL version
 reported by the running Node.js runtime about the certificate-processing
 advisory [CVE-2026-35189](https://openssl-library.org/news/secadv/20260929.txt).
@@ -1245,8 +1256,12 @@ lockfiles pin `follow-redirects` 1.16.2 to strip sensitive headers on redirects
 to unrelated hosts or less secure protocols, including array-form headers,
 custom sensitive-header names and cross-realm arrays. The library retains these
 headers on redirects to related subdomains, which callers must trust. The
-publishing toolchain also overrides affected `glob`, `minimatch` and `qs`
-versions. Package and test runs cover ordinary tooling compatibility; the
+publishing toolchain also overrides affected `qs` versions. The extension
+toolchain pins `glob` 14.0.6 and `minimatch` 11.0.8 to address
+[GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c),
+[GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw), and
+[GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4).
+Package and test runs cover ordinary tooling compatibility; the
 synthetic redirect test exercises the sensitive-header guard. These dependencies
 are not included in the installed extension or CLI runtime.
 
