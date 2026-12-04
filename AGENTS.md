@@ -107,8 +107,8 @@ Coverage (when requested):
 For security remediation, have the `grok` CLI review the complete uncommitted
 patch, including version and documentation changes, before committing. Resolve
 findings and rerun relevant checks locally, then consolidate the push to avoid
-unnecessary CodeRabbit rounds. Follow the review evidence and failure-path
-requirements in `docs/security/weekly-review.md`.
+unnecessary CodeRabbit rounds. Follow the privately maintained security-review
+procedure for evidence and failure-path requirements.
 Record the reviewed diff and file hashes.
 
 Before committing any CLI changes, all of the following must pass:
@@ -133,9 +133,8 @@ Coverage:
 - `scripts/coverage-summary.sh` and `scripts/merge-lcov.ts` — coverage aggregation details
 - `docs/` — implementation references and deep dives (e.g. `docs/NESTING.md`)
 - `docs/plans/artifact-doctor.md` — artifact scanner contract, encoding/compression limits, redaction, and pre-release acceptance checks; keep incomplete scans distinct from successful scans.
-- `docs/security/weekly-review.md` — review procedure, evidence requirements,
-  and release verification. Store per-run reports and evidence in the private
-  review archive outside this repository. Keep docs-site PR delivery separate.
+- Store per-run security reports, evidence, and operational review guidance
+  outside this repository. Keep docs-site PR delivery separate.
 - `docs/plans/dotenc-doctor.md` — authoritative read-only doctor contract, finding and exit semantics, JSON redaction, and repair boundary.
 - `docs/plans/documentation-site.md` — docs framework decision, GitHub Pages integration, README migration, and skill-link compatibility.
 
