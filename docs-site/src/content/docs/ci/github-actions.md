@@ -101,6 +101,10 @@ empty side rather than being skipped.
 
 ### Recommended one-time installer
 
+For a public repository, [check the Actions event policy](#actions-policy-for-public-repositories)
+before creating the diff identity. The installer leaves policy configuration to
+the repository administrator.
+
 Run the installer from an initialized dotenc repository with an authenticated
 [GitHub CLI](https://cli.github.com/) session. Select each environment by its
 repository-relative encrypted-file path (repeat `--environment`), or replace
@@ -169,6 +173,33 @@ After a successful install, review and commit the generated public key(s), the
 updated selected encrypted environments, and the workflow. The installer does
 not stage, commit, push, or modify branches for you.
 
+### Actions policy for public repositories
+
+GitHub’s default Actions policy can block `pull_request_target` in public
+repositories before a runner starts. Private and internal repositories are
+outside the scope of this default. Organization or enterprise policies can
+still apply. [GitHub’s default event policy](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target)
+
+1. In **Settings → Actions → Policies**, check which event policies cover the
+   repository. If an inherited policy blocks the event, ask its owner to review
+   the workflow.
+2. Review the workflow that will run from the trusted base. The generated file
+   calls a commit-pinned action, reads encrypted files with `contents: read`,
+   and posts the report with `pull-requests: write`. Keep the dedicated diff
+   secret in this job and keep pull-request code out of its execution steps.
+3. If the workflow needs an exception, have an administrator create or update
+   an active event policy allowing `pull_request_target` for the exact workflow
+   path. The installer uses `.github/workflows/dotenc-diff.yml`. For manual
+   setup, use the path you actually committed. Keep restrictions for other
+   workflows in place. [GitHub’s policy setup instructions](https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution#creating-a-workflow-execution-policy)
+
+Once the workflow is on the default branch, open or update a pull request and
+confirm the **Redacted dotenc diff** run starts a job. If GitHub reports
+`startup_failure` with no jobs, check **Settings → Actions → Policy insights**
+for a blocked event before troubleshooting the decryption key. A successful
+regular CI run uses a different event and can pass even when GitHub blocks
+the diff.
+
 ### Machine-readable report
 
 The `report` output sets `schemaVersion` to `1`. Each environment entry has
@@ -198,6 +229,9 @@ an environment variable or file and use a JSON parser without evaluating any
 field as code.
 
 ### Manual setup alternative
+
+For a public repository, [check the Actions event policy](#actions-policy-for-public-repositories)
+before provisioning the key.
 
 Use a dedicated key for this privileged workflow. Do not reuse a developer key
 or a production deployment key. Grant it only to the environments whose
