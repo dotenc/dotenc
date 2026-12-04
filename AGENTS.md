@@ -20,8 +20,8 @@ Never weaken security for convenience. Within those guarantees, treat avoidable 
 
 Notes:
 
-- Root workspaces are `cli` and `website`.
-- The [VS Code extension](https://github.com/dotenc/vscode-extension) has its own source, tests, and release workflow. Check CLI changes that affect its commands or JSON responses against the extension's documented compatibility contract.
+- Root workspaces are declared in `package.json`.
+- The [VS Code extension](https://github.com/dotenc/vscode-extension) has its own source, tests, and release workflow. Check CLI changes that affect its commands or JSON responses against the standalone extension.
 - Package versions are independent.
   Scope security releases to the affected package/toolchain; verify whether a
   patched development dependency is included in the shipped artifact.
