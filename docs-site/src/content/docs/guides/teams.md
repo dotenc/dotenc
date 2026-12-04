@@ -9,32 +9,40 @@ In a real-world scenario, you will likely have multiple environments (e.g., `dev
 
 ### Granting access to a new team member
 
-Alice needs access to development and test, but not production. On **her own
-machine**, in her clone, she derives a PEM public key from her SSH identity:
+Alice opens a pull request containing only her public key. If her CLI lists
+OpenSSH under `dotenc key add --help` for `--from-file`, she can import her
+existing `.pub` directly. On CLI 0.15.8, use
+`dotenc key add alice --from-ssh ~/.ssh/id_ed25519` for the key-add step
+below. Both commands write the same public file in her clone.
 
 ```bash
-dotenc key add alice --from-ssh ~/.ssh/id_ed25519
+git switch -c add-alice-key
+dotenc key add alice --from-file ~/.ssh/id_ed25519.pub
+git add .dotenc/alice.pub
+git commit -m "Add Alice's public key"
+git push -u origin add-alice-key
 ```
 
-She shares only `.dotenc/alice.pub`, never her private key. The filename ending
-in `.pub` is not enough to identify the format: a raw OpenSSH
-`ssh-ed25519 ...` line from `~/.ssh/id_ed25519.pub` is not accepted by this CLI.
-Use the PEM public key produced by dotenc.
+Before merging, a teammate compares the output of
+`openssl dgst -sha256 .dotenc/alice.pub` in the PR with Alice’s result for the
+same file over a trusted channel. Merging the key registers Alice’s identity.
+She still needs a grant for each environment.
 
-An authorized teammate saves the received PEM as `alice.pub` in the clone root,
-checks its fingerprint with Alice over a trusted channel, then imports it:
+After the key PR merges, a teammate who can decrypt both `development` and
+`test` starts from the updated default branch and opens a grant PR:
 
 ```bash
-git checkout -b grant-alice-key
-dotenc key add alice --from-file alice.pub
+git switch -c grant-alice-access
 dotenc auth grant development alice
 dotenc auth grant test alice
-git add .dotenc/alice.pub .env.development.enc .env.test.enc
-git commit -m "Grant alice access to development and test environments"
-git push -u origin grant-alice-key
+git add .env.development.enc .env.test.enc
+git commit -m "Grant Alice access to development and test"
+git push -u origin grant-alice-access
 ```
 
-Now, Alice will be able to decrypt the `development` and `test` environments using her SSH key. Alice needs the dotenc CLI installed and her existing SSH private key available locally.
+Once the grant PR merges, Alice pulls the changes and can use those two
+environments with her matching SSH private key. Production permissions stay
+as they were.
 
 ### Revoking access from a team member
 

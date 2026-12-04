@@ -39,10 +39,10 @@ dotenc key add [name] [--from-private-key <name-or-selector>] [--from-ssh <path>
 
 Adds a public key into the project (`.dotenc/<name>.pub`).
 
-- `--from-ssh <path>` — Derive a public key from your local SSH private key, or read a PEM public key. Supports Ed25519 and RSA; raw OpenSSH public-key lines are not accepted.
+- `--from-ssh <path>` — Derive a public key from your local SSH private key, or read a PEM public key. On CLI 0.15.8, use this option with the private key on its owner’s machine to register an SSH identity.
 - `--from-private-key <name-or-selector>` — Choose a discovered private-key
   candidate by name or qualified selector.
-- `-f, --from-file <file>` — Read a public (or private) key from a PEM file.
+- `-f, --from-file <file>` — Import a PEM file. CLI builds that list OpenSSH in the help for this option also read a standard Ed25519 or RSA `.pub` file directly. See [granting a teammate access](/docs/guides/teams/#granting-access-to-a-new-team-member).
 - `-s, --from-string <pem_string>` — Use a PEM string directly.
 - No arguments — Interactive mode: choose a discovered SSH key, create a local
   key, or paste a PEM public key.
