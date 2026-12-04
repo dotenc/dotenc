@@ -6,6 +6,8 @@ mounted at `/docs/` inside the existing GitHub Pages artifact.
 - Author workflow pages in `src/content/docs/`. Existing provider guides,
   installation, extension README, and SECURITY.md remain canonical outside this
   workspace; `scripts/sources.ts` explicitly lists their generated site views.
+  Use standard Markdown headings for important notes in shared guides. GitHub
+  alert markers such as `[!IMPORTANT]` render as literal text on the site.
 - Never edit or commit `src/content/docs/imported/`, `public/`, `.astro/`, or
   `dist/`. `bun run content:prepare` generates imported pages, CLI help, Markdown
   exports, and `llms.txt`. New generated routes need explicit sidebar entries.
