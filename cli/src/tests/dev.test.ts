@@ -78,6 +78,7 @@ describe("devCommand", () => {
 		await devCommand("node", ["app.js"], {})
 
 		expect(discoverPersonalProfilesMock).toHaveBeenCalledWith({
+			onUnsupportedFormat: expect.any(Function),
 			invocationDir: process.cwd(),
 			localOnly: undefined,
 			decryptionContext,

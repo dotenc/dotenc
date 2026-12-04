@@ -1214,7 +1214,10 @@ run on the user-provided Node.js runtime, which must be kept patched separately.
 
 The CLI queries public npm version metadata before an interactive `dev` action.
 Both stdin and stdout must be terminals. The request carries no project keys or
-environment contents. Attempts, including failures, are cached for 24 hours in
+environment contents. Starting in CLI 0.16.0 the same response provides the
+published release’s `dotenc.environmentFormats` list. A newer file header is
+used only for a local compatibility diagnostic. It cannot select a registry
+URL, install an update, or bypass envelope validation. Attempts, including failures, are cached for 24 hours in
 the protected home configuration. Cache writes merge changed fields into a
 fresh configuration read so preferences saved during the registry request are
 preserved. A persistence failure permits a later retry.

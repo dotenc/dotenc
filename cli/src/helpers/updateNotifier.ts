@@ -1,6 +1,7 @@
 import chalk from "chalk"
 import { box } from "consola/utils"
 import pkg from "../../package.json"
+import { stableReleaseVersionSchema } from "../schemas/cliRelease"
 import { logger } from "../ui/logger"
 import { isInteractive } from "../ui/tty"
 import {
@@ -10,7 +11,7 @@ import {
 } from "./homeConfig"
 import {
 	detectInstallMethod,
-	fetchLatestVersion,
+	fetchLatestRelease,
 	getOpenSslUpdateWarning,
 	type InstallMethod,
 	isSystemInstallMethod,
@@ -24,7 +25,7 @@ type UpdateNotifierDeps = {
 	now: () => number
 	getHomeConfig: typeof getHomeConfig
 	setHomeConfig: typeof setHomeConfig
-	fetchLatestVersion: typeof fetchLatestVersion
+	fetchLatestRelease: typeof fetchLatestRelease
 	currentVersion: string
 	log: (message: string) => void
 	args: string[]
@@ -62,7 +63,7 @@ const defaultDeps: UpdateNotifierDeps = {
 	now: Date.now,
 	getHomeConfig,
 	setHomeConfig,
-	fetchLatestVersion,
+	fetchLatestRelease,
 	currentVersion: pkg.version,
 	log: (message) => logger.log(message),
 	args: process.argv.slice(2),
@@ -145,23 +146,32 @@ export const maybeNotifyAboutUpdate = async (
 	const cacheAge = now - lastCheckedAt
 	const cacheIsFresh = cacheAge >= 0 && cacheAge < UPDATE_CHECK_INTERVAL_MS
 	let latestVersion = updateState.latestVersion
+	let environmentFormats = updateState.latestEnvironmentFormats ?? undefined
 	const changes: NonNullable<HomeConfig["update"]> = {}
 	if (!cacheIsFresh) {
-		latestVersion = await deps.fetchLatestVersion()
+		const release = await deps.fetchLatestRelease()
+		latestVersion = release?.version ?? null
+		environmentFormats = release?.environmentFormats
+		changes.latestEnvironmentFormats = environmentFormats ?? null
 		changes.lastCheckedAt = new Date(now).toISOString()
 		changes.latestVersion = latestVersion
 	}
 
+	const latest =
+		latestVersion && stableReleaseVersionSchema.safeParse(latestVersion).success
+			? { version: latestVersion, environmentFormats }
+			: undefined
 	if (
-		latestVersion &&
-		isVersionNewer(latestVersion, deps.currentVersion) &&
-		updateState.notifiedVersion !== latestVersion
+		latest &&
+		isVersionNewer(latest.version, deps.currentVersion) &&
+		updateState.notifiedVersion !== latest.version
 	) {
-		deps.log(formatUpdateNotice(deps.currentVersion, latestVersion))
-		changes.notifiedVersion = latestVersion
+		deps.log(formatUpdateNotice(deps.currentVersion, latest.version))
+		changes.notifiedVersion = latest.version
 	}
 
 	if (!cacheIsFresh || changes.notifiedVersion !== undefined) {
 		await persistUpdateState(changes, deps, configReadSucceeded)
 	}
+	return latest
 }

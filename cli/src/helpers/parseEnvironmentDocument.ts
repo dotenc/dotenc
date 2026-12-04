@@ -1,5 +1,9 @@
 import { type Environment, environmentSchema } from "../schemas/environment"
 import { ENVIRONMENT_DIFF_LIMITS } from "../schemas/environmentDiffReport"
+import {
+	newestReadableFormat,
+	UnsupportedEnvironmentFormatError,
+} from "./environmentCompatibility"
 
 class InvalidJsonEnvelope extends Error {}
 
@@ -111,7 +115,16 @@ export const parseEnvironmentDocument = (source: string): Environment => {
 		throw new InvalidJsonEnvelope()
 	}
 
-	return environmentSchema.parse(JSON.parse(source))
+	const document = JSON.parse(source)
+	const version: unknown = document?.version
+	if (
+		typeof version === "number" &&
+		Number.isSafeInteger(version) &&
+		version > newestReadableFormat
+	) {
+		throw new UnsupportedEnvironmentFormatError(version)
+	}
+	return environmentSchema.parse(document)
 }
 
 /** Writers must produce a document the bounded reader can reopen. */

@@ -42,6 +42,9 @@ Notes:
   including failures, for 24 hours. The extension has its own update check.
   Read the current home configuration before merging cache changes so a
   registry request does not overwrite editor preferences saved during the wait.
+- When the CLI learns to read an environment format, update
+  `dotenc.environmentFormats` in `cli/package.json`. Interactive `dev` uses
+  this published list to identify a compatible update for a newer file.
 - For every PR, check `README.md` and `SECURITY.md` against the actual product
   behavior. Keep the README simplicity- and DX-first, with a quick start and
   simple examples at the top and links to the full documentation. Keep SECURITY

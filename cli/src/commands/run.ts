@@ -8,12 +8,14 @@ import {
 	type DecryptEnvironmentDataContext,
 	decryptEnvironmentData,
 } from "../helpers/decryptEnvironment"
+import { UnsupportedEnvironmentFormatError } from "../helpers/environmentCompatibility"
 import { getEnvironmentByPath } from "../helpers/getEnvironmentByPath"
 import { parseEnv } from "../helpers/parseEnv"
 import { findBlockedDecryptedEnvironmentNames } from "../helpers/processEnvironmentPolicy"
 import { resolveExecutable } from "../helpers/resolveExecutable"
 import { resolveProjectRoot } from "../helpers/resolveProjectRoot"
 import { validateEnvironmentName } from "../helpers/validateEnvironmentName"
+import type { CliRelease } from "../schemas/cliRelease"
 
 type Options = {
 	env?: string
@@ -21,6 +23,7 @@ type Options = {
 	localOnly?: boolean
 	allowProcessEnv?: string[]
 	requiredEnvs?: string[]
+	latestRelease?: CliRelease
 	decryptionContext?: DecryptEnvironmentDataContext
 }
 
@@ -101,9 +104,11 @@ export const runCommand = async (
 							if (envJson.version !== 3) hasLegacyLayer = true
 						} catch (error: unknown) {
 							console.error(
-								error instanceof Error
-									? error.message
-									: `Unknown error occurred while decrypting the environment ${envName} at ${dir}.`,
+								error instanceof UnsupportedEnvironmentFormatError
+									? error.describe(options.latestRelease)
+									: error instanceof Error
+										? error.message
+										: `Unknown error occurred while decrypting the environment ${envName} at ${dir}.`,
 							)
 							failureCount++
 							failedEnvironments.add(envName)

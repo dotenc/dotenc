@@ -6,7 +6,10 @@ import path from "node:path"
 const cli = path.resolve(import.meta.dir, "../cli.ts")
 const roots: string[] = []
 
-const fixture = async (interactive: boolean) => {
+const fixture = async (
+	interactive: boolean,
+	release: unknown = { version: "999.0.0" },
+) => {
 	const root = await fs.mkdtemp(path.join(os.tmpdir(), "dotenc-update-cli-"))
 	roots.push(root)
 	const marker = path.join(root, "fetches")
@@ -15,9 +18,10 @@ const fixture = async (interactive: boolean) => {
 		preload,
 		`import { appendFile } from "node:fs/promises";
 ${interactive ? 'Object.defineProperty(process.stdin, "isTTY", { value: true }); Object.defineProperty(process.stdout, "isTTY", { value: true });' : ""}
-globalThis.fetch = async () => {
+globalThis.fetch = async (url) => {
+  if (url !== "https://registry.npmjs.org/@dotenc%2fcli/latest") throw Error("unexpected registry URL");
   await appendFile(${JSON.stringify(marker)}, "fetch\\n");
-  return new Response('{"version":"999.0.0"}');
+  return new Response(${JSON.stringify(JSON.stringify(release))});
 };
 `,
 	)
@@ -65,6 +69,82 @@ afterEach(async () => {
 })
 
 describe("CLI update check boundaries", () => {
+	test.skipIf(process.platform === "win32")(
+		"dev reports a confirmed format update on both fresh and cached checks",
+		async () => {
+			const files = await fixture(true, {
+				version: "999.0.0",
+				dotenc: { environmentFormats: [3, 4] },
+			})
+			const file = path.join(files.root, ".env.development.enc")
+			await fs.writeFile(file, '{"version":4}')
+			const args = ["dev", "--local-only", "echo", "child-started"]
+			for (let i = 0; i < 2; i++) {
+				const result = await invoke(files, args)
+				expect(result.status).toBe(1)
+				expect(result.output).toContain("Environment format v4")
+				expect(result.output).toContain("CLI 999.0.0 supports v4")
+				expect(result.output).not.toContain("child-started")
+			}
+			expect(await fs.readFile(files.marker, "utf8")).toBe("fetch\n")
+			expect(await fs.readFile(file, "utf8")).toBe('{"version":4}')
+		},
+	)
+
+	test.skipIf(process.platform === "win32").each([
+		{
+			release: {
+				version: "999.0.0",
+				dotenc: { environmentFormats: [1, 2, 3] },
+			},
+			hint: "does not list support for v4",
+		},
+		{ release: { version: "999.0.0" }, hint: "Check the dotenc release notes" },
+		{ release: null, hint: "Check the dotenc release notes" },
+	])(
+		"dev handles unconfirmed compatibility for a requested personal profile",
+		async ({ release, hint }) => {
+			const files = await fixture(true, release)
+			await fs.writeFile(
+				path.join(files.root, ".env.personal.alice.enc"),
+				'{"version":4}',
+			)
+			const result = await invoke(files, [
+				"dev",
+				"--local-only",
+				"--profile",
+				"alice",
+				"--strict",
+				"echo",
+				"child-started",
+			])
+			expect(result.status).toBe(1)
+			expect(result.output).toContain("personal.alice: Environment format v4")
+			expect(result.output).toContain(hint)
+			expect(result.output).not.toContain("supports v4")
+			expect(result.output).not.toContain("child-started")
+		},
+	)
+
+	test.each([
+		{ interactive: false, args: ["dev", "--local-only"] },
+		{ interactive: true, args: ["run", "--local-only", "-e", "development"] },
+	])("reports newer formats offline for $args", async ({
+		interactive,
+		args,
+	}) => {
+		const files = await fixture(interactive)
+		await fs.writeFile(
+			path.join(files.root, ".env.development.enc"),
+			'{"version":4}',
+		)
+		const result = await invoke(files, [...args, "echo", "child-started"])
+		expect(result.status).toBe(1)
+		expect(result.output).toContain("Environment format v4")
+		expect(result.output).not.toContain("child-started")
+		expect(await Bun.file(files.marker).exists()).toBe(false)
+	})
+
 	test.each([
 		{ args: ["run", "-e", "missing", "echo", "ok"], status: 1 },
 		{ args: ["init", "--help"], status: 0 },

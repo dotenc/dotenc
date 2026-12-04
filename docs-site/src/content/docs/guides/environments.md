@@ -14,6 +14,7 @@ Environment names may contain letters, numbers, dots (`.`), hyphens (`-`), and u
 
 CLI 0.16.0 and later create environments in format v3. Each file gets its own
 UUIDv4, including same-named files in different directories.
+Upgrade the CLI your editor uses before the first local save or migration.
 **Before anyone commits a v3 file, upgrade the CLI to 0.16.0 or later for
 every teammate, editor integration, CI runner, and deployment.** Older CLIs
 cannot open v3. Check the installed version with `dotenc --version`.

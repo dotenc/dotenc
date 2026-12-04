@@ -8,7 +8,9 @@ import {
 } from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import pkg from "../../package.json"
 import { getEnvironmentByPath } from "../helpers/getEnvironmentByPath"
+import type { Environment } from "../schemas/environment"
 
 describe("getEnvironmentByPath", () => {
 	let tmpDir: string
@@ -108,21 +110,37 @@ describe("getEnvironmentByPath", () => {
 		)
 	})
 
-	test("rejects unsupported versions, extra fields, and non-canonical base64", async () => {
+	test("accepts the advertised formats and rejects malformed envelopes", async () => {
 		const base = {
 			keys: [
 				{
 					name: "alice",
 					fingerprint: "abc123",
 					encryptedDataKey: "ZW5jcnlwdGVk",
-					algorithm: "ed25519",
+					algorithm: "ed25519" as const,
 				},
 			],
 			encryptedContent: "ZW5jcnlwdGVk",
 		}
 
+		const fixtures = {
+			1: { ...base, version: 1 },
+			2: { ...base, version: 2 },
+			3: { ...base, version: 3, id: "10000000-1000-4000-8000-100000000000" },
+		} satisfies Record<NonNullable<Environment["version"]>, Environment>
+		expect(pkg.dotenc.environmentFormats).toEqual(
+			Object.keys(fixtures).map(Number),
+		)
+		for (const fixture of Object.values(fixtures)) {
+			const filePath = path.join(tmpDir, "supported.enc")
+			writeFileSync(filePath, JSON.stringify(fixture))
+			expect(await getEnvironmentByPath(filePath)).toEqual(fixture)
+		}
+
 		for (const [name, value] of [
-			["version", { ...base, version: 4 }],
+			["unsafe-integer", { ...base, version: Number.MAX_SAFE_INTEGER + 1 }],
+			["fractional-version", { ...base, version: 4.5 }],
+			["string-version", { ...base, version: "4" }],
 			["missing-id", { ...base, version: 3 }],
 			[
 				"id-on-legacy",
@@ -147,6 +165,20 @@ describe("getEnvironmentByPath", () => {
 			writeFileSync(filePath, JSON.stringify(value), "utf-8")
 			await expect(getEnvironmentByPath(filePath)).rejects.toThrow(
 				/Failed to parse the environment file/,
+			)
+		}
+	})
+
+	test("rejects ambiguous future headers before giving compatibility advice", async () => {
+		const filePath = path.join(tmpDir, "future.enc")
+		for (const invalid of [
+			'{"version":3,"version":4}',
+			'{"version":4,}',
+			'{"version":4,"other":{"x":1,"x":2}}',
+		]) {
+			writeFileSync(filePath, invalid)
+			await expect(getEnvironmentByPath(filePath)).rejects.toThrow(
+				/Failed to parse/,
 			)
 		}
 	})

@@ -6,6 +6,7 @@ import {
 	type DecryptEnvironmentDataContext,
 	decryptEnvironmentData,
 } from "./decryptEnvironment"
+import { UnsupportedEnvironmentFormatError } from "./environmentCompatibility"
 import {
 	addEnvironmentLayer,
 	isPossibleLegacyProfileName,
@@ -304,6 +305,10 @@ export const discoverPersonalProfiles = async (
 	options: {
 		invocationDir: string
 		localOnly?: boolean
+		onUnsupportedFormat?: (
+			name: string,
+			error: UnsupportedEnvironmentFormatError,
+		) => void
 		decryptionContext: DecryptEnvironmentDataContext
 	},
 	deps: Deps = defaultDeps,
@@ -347,7 +352,9 @@ export const discoverPersonalProfiles = async (
 						)
 					}
 					return environmentName
-				} catch {
+				} catch (error) {
+					if (error instanceof UnsupportedEnvironmentFormatError)
+						options.onUnsupportedFormat?.(environmentName, error)
 					return undefined
 				}
 			}),

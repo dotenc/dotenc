@@ -3,6 +3,7 @@ import type { FileHandle } from "node:fs/promises"
 import fs from "node:fs/promises"
 import type { Environment } from "../schemas/environment"
 import { ENVIRONMENT_DIFF_LIMITS } from "../schemas/environmentDiffReport"
+import { UnsupportedEnvironmentFormatError } from "./environmentCompatibility"
 import { parseEnvironmentDocument } from "./parseEnvironmentDocument"
 
 const readBoundedEnvironmentFile = async (
@@ -98,7 +99,8 @@ export const getEnvironmentByPath = async (
 	const raw = await readEncryptedEnvironmentFileByPath(filePath)
 	try {
 		return parseEnvironmentDocument(raw)
-	} catch {
+	} catch (error) {
+		if (error instanceof UnsupportedEnvironmentFormatError) throw error
 		throw new Error(
 			"Failed to parse the environment file. Please ensure it is a valid JSON file.",
 		)

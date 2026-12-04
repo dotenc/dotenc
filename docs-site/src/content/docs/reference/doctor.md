@@ -67,7 +67,7 @@ recover old values. Doctor never fetches history to change that conclusion.
 
 ## Upgrade legacy files to v3
 
-**Before committing a migrated file, make sure every teammate, CI runner, and deployment uses dotenc CLI 0.16.0 or later.** Earlier versions cannot read v3.
+Check the CLI your editor uses before running the migration so you can reopen the file locally. **Before committing a migrated file, make sure every teammate, CI runner, and deployment uses dotenc CLI 0.16.0 or later.** Earlier versions cannot read v3.
 
 On CLI 0.16.0 or later, plain `dotenc doctor` lists the eligible legacy files. To give each one a
 stable ID and keep its current filename, run:

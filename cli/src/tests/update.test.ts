@@ -4,7 +4,7 @@ import { _runPackageManagerCommand } from "../commands/update"
 import {
 	compareVersions,
 	detectInstallMethod,
-	fetchLatestVersion,
+	fetchLatestRelease,
 	getOpenSslUpdateWarning,
 	isVersionNewer,
 } from "../helpers/update"
@@ -185,8 +185,8 @@ describe("update helpers", () => {
 		expect(compareVersions("0.5.x", "0.5.1")).toBe(0)
 	})
 
-	test("fetchLatestVersion returns latest semver when registry responds with version", async () => {
-		const version = await fetchLatestVersion({
+	test("fetchLatestRelease returns latest semver when registry responds with version", async () => {
+		const version = await fetchLatestRelease({
 			fetchImpl: async () =>
 				({
 					ok: true,
@@ -194,11 +194,31 @@ describe("update helpers", () => {
 				}) as Response,
 		})
 
-		expect(version).toBe("0.9.0")
+		expect(version).toMatchObject({ version: "0.9.0" })
 	})
 
-	test("fetchLatestVersion returns null when registry response is not ok", async () => {
-		const version = await fetchLatestVersion({
+	test.each([
+		{ formats: [true] },
+		{ formats: [4.5] },
+		{ formats: [0] },
+		{ formats: ["4"] },
+		{ formats: [] },
+	])("ignores invalid format metadata %j", async ({ formats }) => {
+		const release = await fetchLatestRelease({
+			fetchImpl: async () => ({
+				ok: true,
+				json: async () => ({
+					version: "1.2.3",
+					dotenc: { environmentFormats: formats },
+				}),
+			}),
+		})
+		expect(release?.version).toBe("1.2.3")
+		expect(release?.environmentFormats).toBeUndefined()
+	})
+
+	test("fetchLatestRelease returns null when registry response is not ok", async () => {
+		const version = await fetchLatestRelease({
 			fetchImpl: async () =>
 				({
 					ok: false,
@@ -209,8 +229,8 @@ describe("update helpers", () => {
 		expect(version).toBeNull()
 	})
 
-	test("fetchLatestVersion returns null when payload has no valid version", async () => {
-		const version = await fetchLatestVersion({
+	test("fetchLatestRelease returns null when payload has no valid version", async () => {
+		const version = await fetchLatestRelease({
 			fetchImpl: async () =>
 				({
 					ok: true,
@@ -221,8 +241,8 @@ describe("update helpers", () => {
 		expect(version).toBeNull()
 	})
 
-	test("fetchLatestVersion returns null when fetch throws", async () => {
-		const version = await fetchLatestVersion({
+	test("fetchLatestRelease returns null when fetch throws", async () => {
+		const version = await fetchLatestRelease({
 			fetchImpl: async () => {
 				throw new Error("network down")
 			},
