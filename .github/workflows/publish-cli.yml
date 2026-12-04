@@ -90,6 +90,8 @@ jobs:
         run: docker run --rm dotenc-e2e
 
   publish:
+    outputs:
+      bumped: ${{ steps.version-check.outputs.bumped }}
     needs: [lint, typecheck, test, e2e]
     runs-on: ubuntu-latest
     permissions:
@@ -149,3 +151,14 @@ jobs:
           elif [ "${{ github.ref }}" == "refs/heads/beta" ]; then
             cd cli && npm publish --provenance --access public --tag beta
           fi
+
+  stable-docs:
+    needs: publish
+    if: github.ref == 'refs/heads/main' && needs.publish.outputs.bumped == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-website.yml
+    with:
+      published_sha: ${{ github.sha }}

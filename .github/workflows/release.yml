@@ -265,6 +265,16 @@ jobs:
               -d "{\"message\":\"Add dotenc v${VERSION}\",\"content\":\"${ENCODED}\"}"
           fi
 
+  stable-docs:
+    needs: build-and-release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-website.yml
+    with:
+      published_sha: ${{ github.sha }}
+
   publish-cli-image:
     name: Publish CLI image (${{ matrix.variant }})
     needs: [check-version, build-and-release]

@@ -4,10 +4,12 @@ on:
   push:
     branches: [main]
     paths: ["website/**", "docs-site/release-overrides.json", "docs-site/scripts/stable-release.ts", "docs-site/scripts/build-stable.sh", "docs-site/scripts/assemble.ts", "docs-site/scripts/check-links.ts", "package.json", "bun.lock", ".node-version", ".github/workflows/deploy-website.yml"]
-  workflow_run:
-    workflows: ["Publish CLI to npm", "Release binaries"]
-    branches: [main]
-    types: [completed]
+  workflow_call:
+    inputs:
+      published_sha:
+        description: Commit that the calling CLI publisher just released
+        type: string
+        required: true
   workflow_dispatch:
 
 permissions:
@@ -20,12 +22,7 @@ concurrency:
 
 jobs:
   select:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name != 'workflow_run' ||
-       (github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push' &&
-        github.event.workflow_run.head_repository.full_name == github.repository))
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       website: ${{ steps.website.outputs.commit }}
@@ -50,7 +47,7 @@ jobs:
 
   build:
     needs: select
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_sha == needs.select.outputs.cli
+    if: inputs.published_sha == '' || inputs.published_sha == needs.select.outputs.cli
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
