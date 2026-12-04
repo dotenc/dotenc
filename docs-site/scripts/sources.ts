@@ -9,7 +9,7 @@ export const legacyGuideRoutes = {
 	"docs/RAILPACK.md": "ci/railpack",
 	"docs/NIXPACKS.md": "ci/nixpacks",
 	"docs/OCI_IMAGE.md": "ci/containers",
-	"docs/LINUX_PACKAGES.md": "reference/linux-packages",
+	"docs/LINUX_PACKAGES.md": "getting-started/installation",
 } as const
 
 /** Documents with a separate repository or package entry point. */

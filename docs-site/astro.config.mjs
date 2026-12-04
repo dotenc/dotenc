@@ -88,7 +88,6 @@ export default defineConfig({
 						"reference/configuration",
 						"reference/doctor",
 						"reference/artifacts",
-						"reference/linux-packages",
 					],
 				},
 				{ label: "Security", items: ["security/overview", "security/model"] },
