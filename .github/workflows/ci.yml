@@ -59,7 +59,6 @@ jobs:
           bash -n
           actions/_lib/*.sh
           scripts/check-diff-action-bundle.sh
-          scripts/sync-action-wrappers.sh
           scripts/alpine-package-tool.sh
           scripts/verify-packages-edge.sh
 

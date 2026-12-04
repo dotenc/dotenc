@@ -5,9 +5,6 @@ import pkg from "../../package.json"
 
 const repositoryRoot = path.resolve(import.meta.dir, "../../..")
 
-const readAction = (relativePath: string) =>
-	readFileSync(path.join(repositoryRoot, relativePath), "utf-8")
-
 const getDefaultVersion = (contents: string) => {
 	const match = contents.match(
 		/^ {2}version:\n(?: {4}.*\n)*? {4}default: ([^\n]+)$/m,
@@ -17,16 +14,14 @@ const getDefaultVersion = (contents: string) => {
 }
 
 describe("setup action version pin", () => {
-	test("pins the monorepo and wrapper defaults to the tested CLI version", () => {
-		const monorepoVersion = getDefaultVersion(
-			readAction("actions/setup/action.yml"),
+	test("pins the setup action default to the tested CLI version", () => {
+		const action = readFileSync(
+			path.join(repositoryRoot, "actions/setup/action.yml"),
+			"utf-8",
 		)
-		const wrapperVersion = getDefaultVersion(
-			readAction("actions/wrapper-repos/setup-action/action.yml"),
-		)
+		const defaultVersion = getDefaultVersion(action)
 
-		expect(monorepoVersion).toBe(pkg.version)
-		expect(wrapperVersion).toBe(pkg.version)
-		expect(monorepoVersion).not.toBe("latest")
+		expect(defaultVersion).toBe(pkg.version)
+		expect(defaultVersion).not.toBe("latest")
 	})
 })

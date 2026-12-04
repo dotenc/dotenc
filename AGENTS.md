@@ -138,12 +138,11 @@ Coverage:
 ## Release / Versioning Notes
 
 - npm CLI releases use `cli/package.json` version (`@dotenc/cli`), not the root `package.json` version.
-- When changing `cli/package.json` version, update the exact default in both
-  `actions/setup/action.yml` and
-  `actions/wrapper-repos/setup-action/action.yml`; the setup action must not
-  default to npm's mutable `latest` tag.
-- Maintain the diff wrapper in `dotenc/diff-action` and pin it to a full
-  implementation commit SHA. See `actions/wrapper-repos/README.md` for release checks.
+- When changing the CLI version, update the exact default in
+  `actions/setup/action.yml` and open a matching PR in `dotenc/setup-action`.
+  Verify the public wrapper's default after publishing its `v1` tag.
+- Maintain the public wrappers in their dedicated repositories. See
+  `actions/README.md` for wrapper refs and release checks.
 - The default OCI runtime is Debian 13 Trixie; retain Bookworm package-install compatibility tests separately. OCI builds must refresh distribution packages and pass `scripts/check-image-security.sh`; see `docs/OCI_IMAGE.md` for package floors and vendor-backport limitations.
 - Validate both JS entrypoint (`dist/cli.js`) and compiled binary when changing CLI build/packaging behavior.
 - Verify releases against the merged commit: npm `gitHead`, the GitHub release tag, and checksum-matched published binaries. A successful merge alone does not confirm publication.

@@ -12,16 +12,22 @@ that use dotenc in CI.
 - `actions/diff` compares encrypted environments from two exact Git commits and
   publishes a redacted pull-request report when it finds a verified change.
 
-The public action names are wrapper repositories in the `dotenc` org:
+Open wrapper changes for review in their dedicated repositories:
 
-- `dotenc/setup-action@v1`
-- `dotenc/run-action@v1`
-- `dotenc/export-action@v1`
-- `dotenc/write-file-action@v1`
-- `dotenc/diff-action@v1`
+- [`dotenc/setup-action@v1`](https://github.com/dotenc/setup-action)
+- [`dotenc/run-action@v1`](https://github.com/dotenc/run-action)
+- [`dotenc/export-action@v1`](https://github.com/dotenc/export-action)
+- [`dotenc/write-file-action@v1`](https://github.com/dotenc/write-file-action)
+- [`dotenc/diff-action@v1`](https://github.com/dotenc/diff-action)
 
-The setup, run, export, and write-file templates live in `actions/wrapper-repos/`.
-The [diff wrapper](https://github.com/dotenc/diff-action) is maintained in its own repository.
+The setup, run, export, and write-file wrappers use the monorepo's shared
+`v1` tag. Confirm that ref contains the intended implementation before
+publishing wrapper tags. Update the setup default in its dedicated repo
+alongside each CLI version bump and verify the published wrapper pins the
+exact release version.
+
+Pin the diff wrapper to a full implementation commit SHA after verifying the
+diff action tests, typecheck, and bundle check for that commit.
 
 The trusted `pull_request_target` workflow example for the diff action lives at
 [`actions/examples/diff.yml`](./examples/diff.yml). It deliberately does not
