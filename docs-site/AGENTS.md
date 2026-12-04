@@ -28,6 +28,10 @@ mounted at `/docs/` inside the existing GitHub Pages artifact.
   title bar and code area share one frame; avoid overriding `pre` radii in CSS.
   Keep `astro build --force` in the production build to refresh cached Markdown
   when Expressive Code configuration changes its generated stylesheet hashes.
+- Check theme switching, syntax colors, and a search result on the assembled
+  stable snapshot with the deployed Content-Security-Policy. When Starlight
+  changes an inline script, inspect its source before updating the digest in
+  `scripts/docs-assets.ts`.
 - Validation: root `bun run docs:check`, `bun run docs:test`,
   `bun run --cwd docs-site validate:cli`, `bun run site:build`,
   `bun run --cwd docs-site validate:links`, and `bun run lint`.

@@ -18,7 +18,8 @@
 	},
 	"devDependencies": {
 		"@astrojs/check": "0.9.10",
-		"typescript": "^5.8.2",
-		"@types/bun": "^1.4.2"
+		"@types/bun": "^1.4.2",
+		"parse5": "8.1.1",
+		"typescript": "^5.8.2"
 	}
 }

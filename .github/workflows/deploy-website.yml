@@ -3,7 +3,7 @@ name: Deploy Website
 on:
   push:
     branches: [main]
-    paths: ["website/**", "docs-site/release-overrides.json", "docs-site/scripts/stable-release.ts", "docs-site/scripts/build-stable.sh", "docs-site/scripts/assemble.ts", "docs-site/scripts/check-links.ts", "package.json", "bun.lock", ".node-version", ".github/workflows/deploy-website.yml"]
+    paths: ["website/**", "docs-site/release-overrides.json", "docs-site/scripts/stable-release.ts", "docs-site/scripts/build-stable.sh", "docs-site/scripts/assemble.ts", "docs-site/scripts/docs-assets.ts", "docs-site/scripts/check-links.ts", "package.json", "bun.lock", ".node-version", ".github/workflows/deploy-website.yml"]
   workflow_call:
     inputs:
       published_sha:
