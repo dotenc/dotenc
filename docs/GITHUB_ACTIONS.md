@@ -241,47 +241,11 @@ been compromised.
 
 ### Trusted automatic workflow
 
-Save the following as `.github/workflows/dotenc-diff.yml` on the default
-branch. It runs automatically when a pull request is opened, updated, or
-reopened. As the final one-time setup step, replace
-`REPLACE_WITH_REVIEWED_FULL_COMMIT_SHA` with the 40-character commit SHA that
-contains the reviewed `actions/diff` implementation. Do not use a pull-request
-ref or leave the placeholder unchanged:
-
-```yaml
-name: Redacted dotenc diff
-
-on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
-
-permissions:
-  contents: read
-  pull-requests: write
-
-concurrency:
-  group: dotenc-diff-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
-jobs:
-  dotenc-diff:
-    name: Redacted dotenc environment diff
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      # Never check out, install, build, source, or execute pull-request code.
-      # Replace this placeholder once with the reviewed 40-character commit SHA.
-      - name: Compare encrypted environments
-        uses: dotenc/dotenc/actions/diff@REPLACE_WITH_REVIEWED_FULL_COMMIT_SHA
-        with:
-          github-token: ${{ github.token }}
-          # Semantic changes stay informational. This fails only when a complete,
-          # trustworthy report cannot be produced or published.
-          fail-on-error: "true"
-        env:
-          # Dedicated passwordless identity created by install-github-diffs.
-          DOTENC_PRIVATE_KEY_BASE64: ${{ secrets.DOTENC_DIFF_PRIVATE_KEY_BASE64 }}
-```
+Copy the [workflow template](../actions/examples/diff.yml) to
+`.github/workflows/dotenc-diff.yml` on the default branch. Replace
+`REPLACE_WITH_REVIEWED_FULL_COMMIT_SHA` with the reviewed 40-character commit
+SHA containing `actions/diff`. Keep the job on trusted code and use the
+dedicated diff identity.
 
 The installer-generated identity is passwordless, so the generated workflow
 does not need a passphrase secret. If you manually use a passphrase-protected
@@ -291,10 +255,9 @@ diff identity, add this mapping beside the private-key mapping:
 DOTENC_PRIVATE_KEY_PASSPHRASE: ${{ secrets.DOTENC_DIFF_PRIVATE_KEY_PASSPHRASE }}
 ```
 
-Those are the exact required token permissions. Declaring them also sets every
-unspecified `GITHUB_TOKEN` permission to `none`. `contents: read` lets the
-action read the two commits and their blobs; `pull-requests: write` lets it
-create or update its marker comment. Passing `github.token` explicitly keeps
+The template grants two token permissions. `contents: read` lets the action
+read the two commits and their blobs. `pull-requests: write` lets it create
+or update its marker comment. All unspecified permissions default to `none`. Passing `github.token` explicitly keeps
 the credential visible for review at the call site. Use the workflow's
 `GITHUB_TOKEN`, not a PAT or GitHub App token: marker ownership is intentionally
 bound to the GitHub Actions bot so an untrusted user cannot spoof a comment that
@@ -308,9 +271,6 @@ objects or comment on a different pull request.
 The per-pull-request concurrency group cancels an older in-flight run when a
 new `synchronize` event arrives. Together with the hidden comment marker, this
 prevents stale runs from racing to publish duplicate or outdated comments.
-
-The checked-in copy of this example is
-[`actions/examples/diff.yml`](../actions/examples/diff.yml).
 
 ### Why `pull_request_target` is safe only in this shape
 
@@ -423,16 +383,34 @@ selecting another release:
 
 ### Run one command
 
-Use `run` when decrypted values are needed by a single command:
+This workflow installs project dependencies and runs the test suite on pushes
+to `main`. Grant the CI identity access to the `test` environment first.
 
 ```yaml
-- uses: dotenc/run-action@v1
-  with:
-    environment: test
-    command: npm test
-  env:
-    DOTENC_PRIVATE_KEY_BASE64: ${{ secrets.DOTENC_PRIVATE_KEY_BASE64 }}
-    DOTENC_PRIVATE_KEY_PASSPHRASE: ${{ secrets.DOTENC_PRIVATE_KEY_PASSPHRASE }}
+name: Test
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: dotenc/setup-action@v1
+      - uses: dotenc/run-action@v1
+        with:
+          environment: test
+          command: npm test
+        env:
+          DOTENC_PRIVATE_KEY_BASE64: ${{ secrets.DOTENC_PRIVATE_KEY_BASE64 }}
+          DOTENC_PRIVATE_KEY_PASSPHRASE: ${{ secrets.DOTENC_PRIVATE_KEY_PASSPHRASE }}
 ```
 
 The action runs with strict mode by default. If any selected environment is

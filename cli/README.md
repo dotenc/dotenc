@@ -68,7 +68,7 @@ or plaintext environments. Your repository alone is not enough to decrypt them.
 
 Repository writers and the local machine remain trusted. Revoking a key does
 not erase previously learned secrets or old Git revisions: rotate external
-credentials when offboarding. Read the [security model and reporting policy](https://github.com/dotenc/dotenc/blob/main/SECURITY.md).
+credentials when offboarding. Read the [security model and reporting policy](https://dotenc.org/docs/security/model/).
 
 ## Readable local Git diffs
 
@@ -79,15 +79,7 @@ encrypted files are committed. [Git workflow](https://dotenc.org/docs/guides/git
 
 ## Provider runbooks
 
-[All provider guides](https://dotenc.org/docs/ci/providers/):
-[GitHub Actions](https://dotenc.org/docs/ci/github-actions/),
-[Expo / EAS](https://dotenc.org/docs/ci/expo-eas/),
-[Vercel](https://dotenc.org/docs/ci/vercel/),
-[Netlify](https://dotenc.org/docs/ci/netlify/),
-[Cloudflare](https://dotenc.org/docs/ci/cloudflare/),
-[Coolify](https://dotenc.org/docs/ci/coolify/),
-[Railpack](https://dotenc.org/docs/ci/railpack/), and
-[Nixpacks](https://dotenc.org/docs/ci/nixpacks/).
+[Choose your CI or deployment provider](https://dotenc.org/docs/ci/providers/) for provider-specific setup instructions.
 
 ## Documentation links from earlier versions
 

@@ -4,7 +4,7 @@
 set -eu
 
 PACKAGES_URL="https://packages.dotenc.org"
-INSTALLATION_GUIDE="https://github.com/dotenc/dotenc/blob/main/docs/INSTALLATION.md"
+INSTALLATION_GUIDE="https://dotenc.org/docs/getting-started/installation/"
 
 # Keep saved installer copies reproducible; the manual guide uses short aliases.
 APT_KEY_SHA256="108333389e16fc3dbdb09938308639951ea6df5fb8f482eba562cafbc353c58f"

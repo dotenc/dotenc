@@ -8,11 +8,6 @@ dependencies, runs the build command, and deploys the publish directory.
 Give Netlify its own dotenc identity. For this path, GitHub Actions does not
 receive a dotenc provider key.
 
-This document intentionally covers only Netlify-owned cloud builds. Advanced
-helpers are tracked in
-[docs/PROVIDER_HELPERS_ROADMAP.md](/docs/PROVIDER_HELPERS_ROADMAP.md) and
-should get dedicated runbooks after they ship.
-
 ## When to use this
 
 Use this runbook when a Netlify site keeps build-time configuration in encrypted

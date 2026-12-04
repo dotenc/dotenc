@@ -11,6 +11,8 @@ mounted at `/docs/` inside the existing GitHub Pages artifact.
 - Never edit or commit `src/content/docs/imported/`, `public/`, `.astro/`, or
   `dist/`. `bun run content:prepare` generates imported pages, CLI help, Markdown
   exports, and `llms.txt`. New generated routes need explicit sidebar entries.
+- Keep complete provider examples in their canonical runbook or workflow template.
+  Link to the relevant section from overviews and package READMEs.
 - Keep source links, README compatibility anchors, and skill/provider URLs working.
   Update `legacy-anchors.json` if a migrated page moves. Do not publish internal
   plans or audit evidence through broad content globs.

@@ -45,5 +45,5 @@ Git `textconv` may use an already cached locator and show the same authorization
 dialog, but it never performs full 1Password discovery. Without a valid cached
 locator it immediately preserves the encrypted diff content.
 
-See [1Password SSH key connector](https://github.com/dotenc/dotenc/blob/main/docs/ONEPASSWORD_CONNECTOR.md) for the full
-behavior and security boundaries.
+See [private-key isolation](/docs/security/model/#private-key-isolation) for the
+security boundaries of local copies, cached locators, and provider lookups.

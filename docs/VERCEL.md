@@ -8,11 +8,6 @@ and deploys the resulting output.
 Give Vercel its own dotenc identity. For this path, GitHub Actions does not
 receive a dotenc provider key.
 
-This document intentionally covers only Vercel-owned cloud builds. Advanced
-helpers are tracked in
-[docs/PROVIDER_HELPERS_ROADMAP.md](/docs/PROVIDER_HELPERS_ROADMAP.md) and
-should get dedicated runbooks after they ship.
-
 ## When to use this
 
 Use this runbook when a Vercel project keeps build-time configuration in

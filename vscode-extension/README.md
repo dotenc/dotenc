@@ -65,4 +65,4 @@ export DOTENC_SKIP_UPDATE_CHECK=1
 ## Reference
 
 - Repository: https://github.com/dotenc/dotenc
-- CLI and workflow docs: https://github.com/dotenc/dotenc#readme
+- CLI and workflow docs: https://dotenc.org/docs/

@@ -28,6 +28,3 @@ resolution, or secret storage work differently from a generic shell pipeline.
 - [Nixpacks](/docs/ci/nixpacks/) —
   support existing Nixpacks deployments with a pinned standalone binary;
   prefer Railpack for new generated-image deployments.
-- [Provider helpers roadmap](https://github.com/dotenc/dotenc/blob/main/docs/PROVIDER_HELPERS_ROADMAP.md) — track planned
-  presets, provider plugins, provider CLIs, and the criteria for revisiting
-  builder images.
