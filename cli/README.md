@@ -19,7 +19,6 @@
 - 🔄 Automatic data key rotation on edits and access changes
 - 🔍 Readable local Git diffs and redacted pull-request reviews
 - 🛡️ Supports both RSA and Ed25519 SSH keys
-- 🤖 Ready for the AI era — check out the official [dotenc skill](https://www.skills.sh/dotenc/skills/dotenc)
 
 ## Getting Started
 
@@ -44,6 +43,21 @@ The installer selects a supported package manager for your system. To review
 the script first or install manually with APT, RPM, APK, AUR, Homebrew, Scoop,
 npm, a standalone binary, or an OCI image, see the
 [installation guide](https://dotenc.org/docs/getting-started/installation/).
+
+## AI agents
+
+Install the [dotenc plugin for ChatGPT and Codex](https://chatgpt.com/plugins/plugins_6aadd5946b548191b0d1af681782b0a8).
+It includes the dotenc skill. With the CLI installed and an authorized SSH
+identity available in your project, try asking “Check this project with dotenc doctor.”
+
+For Claude Code, Cursor, OpenCode, and other compatible agents, install the
+[standalone dotenc skill](https://skills.sh/dotenc/skills/dotenc):
+
+```bash
+npx skills add dotenc/skills --skill dotenc
+```
+
+[![dotenc on skills.sh](https://skills.sh/b/dotenc/skills)](https://skills.sh/dotenc/skills/dotenc)
 
 <a id="table-of-contents"></a>
 
