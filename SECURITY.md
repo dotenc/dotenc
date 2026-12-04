@@ -674,7 +674,7 @@ the report incomplete and exits `2` instead of producing a clean result.
 
 ### Explicit format migration
 
-`dotenc doctor --migrate` authenticates each selected legacy file using its
+`dotenc doctor migrate` authenticates each selected legacy file using its
 original format and logical name. It encrypts the same plaintext in memory
 with a fresh UUIDv4 and IV, preserves the data key and all recipient wrappers,
 and atomically replaces the source after checking for changes. Migration uses

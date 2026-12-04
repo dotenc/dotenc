@@ -71,7 +71,7 @@ Plain `dotenc doctor` lists the eligible legacy files. To give each one a
 stable ID and keep its current filename, run:
 
 ```bash
-dotenc doctor --migrate
+dotenc doctor migrate
 ```
 
 The default scope includes the current directory and its ancestors up to the
@@ -81,6 +81,8 @@ Upgrade shared readers before migrating. Each file needs an authorized key.
 Migration may request access through 1Password. It preserves contents and all
 recipient entries. If a file fails, doctor names it and returns a nonzero
 status. Rerun the same command to retry. Files already on v3 keep their IDs.
+Use `dotenc doctor migrate --json` for a versioned report with `command` set to
+`doctor migrate`.
 
 `dotenc dev` and `dotenc run` print one warning to stderr when they load
 legacy files. Your command still runs, including under `--strict`.

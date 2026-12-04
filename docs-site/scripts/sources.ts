@@ -52,6 +52,7 @@ export const commands = [
 	["auth", "list"],
 	["auth", "purge"],
 	["doctor"],
+	["doctor", "migrate"],
 	["doctor", "artifacts"],
 	["config"],
 	["update"],

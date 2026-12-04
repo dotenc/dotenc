@@ -63,9 +63,10 @@ const makeReport = (exitCode: 0 | 1 | 2 = 0): Report => ({
 
 const createDoctorReport = mock(async (_options?: unknown) => makeReport())
 
-const migrateDoctorEnvironments = mock(async (_options?: unknown) =>
-	makeReport(),
-)
+const migrateDoctorEnvironments = mock(async (_options?: unknown) => ({
+	...makeReport(),
+	command: "doctor migrate" as const,
+}))
 
 class DoctorInvocationError extends Error {
 	constructor(message: string) {
@@ -221,12 +222,15 @@ describe("doctorCommand", () => {
 	test("dispatches explicit migration and renders a single versioned JSON report", async () => {
 		const log = spyOn(console, "log").mockImplementation(() => {})
 		try {
-			const options = { migrate: true, all: true, json: true }
-			await doctorCommand(options)
+			const options = { all: true, json: true }
+			await doctorCommand(options, "doctor migrate")
 			expect(migrateDoctorEnvironments).toHaveBeenCalledWith(options)
 			expect(createDoctorReport).not.toHaveBeenCalled()
 			expect(log).toHaveBeenCalledTimes(1)
-			expect(JSON.parse(String(log.mock.calls[0][0]))).toEqual(makeReport())
+			expect(JSON.parse(String(log.mock.calls[0][0]))).toEqual({
+				...makeReport(),
+				command: "doctor migrate",
+			})
 		} finally {
 			log.mockRestore()
 		}

@@ -20,7 +20,7 @@ Readers released before v3 reject the new format.
 A changed `dotenc env edit` session upgrades a legacy file on save. An
 unchanged or cancelled session leaves the file as it was. A full replacement
 through `env encrypt --stdin`, including a VS Code save, also writes v3.
-To upgrade in place without editing, use `dotenc doctor --migrate`.
+To upgrade in place without editing, use `dotenc doctor migrate`.
 `dev` and `run` print a warning when they load a legacy environment.
 See the [rename guide](/docs/guides/rename/) to move an older file without editing it.
 

@@ -49,7 +49,7 @@ Notes:
 - Clear owned data-key buffers in `finally` after encryption as well as decryption; validate success and failure paths without logging key bytes.
 - Keep `SECURITY.md` in sync with the implementation. Update it whenever you change cryptographic algorithms, key handling, file permissions, input validation, command execution, or the installation flow.
 - V3 binds the per-file UUIDv4 as AAD. Preserve it across saves and moves.
-  Legacy files upgrade on edit, rename, or explicit `doctor --migrate`.
+  Legacy files upgrade on edit, rename, or explicit `doctor migrate`.
   Keep plain doctor scans read-only. `dev` and `run` warn once on stderr when
   loading legacy files. Doctor reports duplicate IDs and `env reidentify` repairs the selected copy.
 

@@ -31,7 +31,7 @@ dotenc doctor --json
 dotenc env list --json
 ```
 
-The diagnostic scan is offline and read-only. The explicit `doctor --migrate` option rewrites legacy files and may use 1Password. `whoami` may consult 1Password and prompt for
+The diagnostic scan is offline and read-only. `dotenc doctor migrate` upgrades legacy files and may use 1Password. `whoami` may consult 1Password and prompt for
 authorization. Check local help before assuming a flag exists on an older CLI.
 
 For automation, use `dotenc run --strict -e <environment> <command>`. It

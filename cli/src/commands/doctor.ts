@@ -12,7 +12,6 @@ import { validateEnvironmentName } from "../helpers/validateEnvironmentName"
 
 export type DoctorCommandOptions = Omit<DoctorOptions, "invocationDir"> & {
 	json?: boolean
-	migrate?: boolean
 }
 
 const posixShellArgument = (argument: string) => {
@@ -95,6 +94,7 @@ export const renderDoctorJson = (report: DoctorReport): string =>
 export const createDoctorFailureReport = (
 	options: DoctorCommandOptions,
 	id: "invocation.invalid" | "scan.incomplete",
+	command: DoctorReport["command"] = "doctor",
 ): DoctorReport => {
 	const requestedProfile = options.profile
 		? `personal.${options.profile}`
@@ -105,7 +105,7 @@ export const createDoctorFailureReport = (
 			: undefined
 	return {
 		schemaVersion: DOCTOR_REPORT_SCHEMA_VERSION,
-		command: "doctor",
+		command,
 		complete: false,
 		scope: {
 			mode: options.all ? "all" : options.localOnly ? "local" : "effective",
@@ -133,17 +133,22 @@ export const createDoctorFailureReport = (
 	}
 }
 
-export const doctorCommand = async (options: DoctorCommandOptions = {}) => {
+export const doctorCommand = async (
+	options: DoctorCommandOptions = {},
+	command: DoctorReport["command"] = "doctor",
+) => {
 	let report: DoctorReport
 	try {
-		report = options.migrate
-			? await migrateDoctorEnvironments(options)
-			: await createDoctorReport(options)
+		report =
+			command === "doctor migrate"
+				? await migrateDoctorEnvironments(options)
+				: await createDoctorReport(options)
 	} catch (error) {
 		const invalidInvocation = error instanceof DoctorInvocationError
 		report = createDoctorFailureReport(
 			options,
 			invalidInvocation ? "invocation.invalid" : "scan.incomplete",
+			command,
 		)
 		if (!options.json && invalidInvocation) {
 			console.error(`${chalk.red("Error:")} ${error.message}`)

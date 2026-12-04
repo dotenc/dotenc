@@ -272,35 +272,39 @@ program
 	})
 	.action((command, args, options) => devCommand(command, args, options))
 
-const doctor = program
-	.command("doctor")
-	.exitOverride()
-	.addOption(
-		new Option(
-			"--profile <name>",
-			"diagnose the personal.<name> profile suffix",
-		).conflicts("all"),
+const withDoctorOptions = (command: Command) =>
+	command
+		.exitOverride()
+		.addOption(
+			new Option(
+				"--profile <name>",
+				"select the personal.<name> profile suffix",
+			).conflicts("all"),
+		)
+		.addOption(
+			new Option(
+				"--local-only",
+				"include only the current directory",
+			).conflicts("all"),
+		)
+		.addOption(
+			new Option(
+				"--all",
+				"include files recursively from the project root",
+			).conflicts(["localOnly", "profile"]),
+		)
+		.addOption(new Option("--json", "output versioned machine-readable JSON"))
+		.addOption(new Option("--strict", "treat diagnostic warnings as failures"))
+
+const doctor = withDoctorOptions(program.command("doctor"))
+	.description("diagnose local dotenc state")
+	.action((options) => doctorCommand(options))
+
+const doctorMigrate = withDoctorOptions(doctor.command("migrate"))
+	.description("upgrade legacy environment files in scope to v3")
+	.action((options) =>
+		doctorCommand({ ...doctor.opts(), ...options }, "doctor migrate"),
 	)
-	.addOption(
-		new Option("--local-only", "diagnose only the current directory").conflicts(
-			"all",
-		),
-	)
-	.addOption(
-		new Option("--all", "recursively diagnose the project root").conflicts([
-			"localOnly",
-			"profile",
-		]),
-	)
-	.addOption(new Option("--json", "output versioned machine-readable JSON"))
-	.addOption(new Option("--strict", "treat diagnostic warnings as failures"))
-	.addOption(
-		new Option("--migrate", "upgrade legacy environment files in scope to v3"),
-	)
-	.description(
-		"diagnose local dotenc state and optionally migrate legacy environments",
-	)
-	.action(doctorCommand)
 
 const doctorArtifacts = doctor
 	.command("artifacts")
@@ -330,12 +334,11 @@ const doctorArtifacts = doctor
 		if (
 			parentOptions.profile !== undefined ||
 			parentOptions.localOnly === true ||
-			parentOptions.all === true ||
-			parentOptions.migrate === true
+			parentOptions.all === true
 		) {
 			reportArtifactDoctorInvocationError(
 				commandOptions,
-				"Artifact scans cannot be combined with profile, repository-scope, or migration options.",
+				"Artifact scans cannot be combined with profile or repository-scope doctor options.",
 			)
 			return
 		}
@@ -344,8 +347,8 @@ const doctorArtifacts = doctor
 
 const doctorJsonRequested =
 	process.argv[2] === "doctor" && process.argv.slice(3).includes("--json")
-const doctorArtifactsRequested = (() => {
-	if (process.argv[2] !== "doctor") return false
+const doctorSubcommand = (() => {
+	if (process.argv[2] !== "doctor") return
 	const args = process.argv.slice(3)
 	for (let index = 0; index < args.length; index += 1) {
 		const argument = args[index]
@@ -353,15 +356,16 @@ const doctorArtifactsRequested = (() => {
 			index += 1
 			continue
 		}
-		// Classify invalid artifact invocations too, before Commander reports
-		// unknown options. Keep their errors in the sanitized artifact format.
+		// Keep parse errors in the requested subcommand’s report format.
 		if (argument?.startsWith("-")) continue
-		return argument === "artifacts"
+		return argument === "artifacts" || argument === "migrate"
+			? argument
+			: undefined
 	}
-	return false
 })()
-if (doctorJsonRequested || doctorArtifactsRequested) {
+if (doctorJsonRequested || doctorSubcommand === "artifacts") {
 	doctor.configureOutput({ writeErr: () => {} })
+	doctorMigrate.configureOutput({ writeErr: () => {} })
 	doctorArtifacts.configureOutput({ writeErr: () => {} })
 }
 
@@ -519,7 +523,7 @@ try {
 		if (error.exitCode === 0) process.exit(0)
 		if (process.argv[2] === "doctor") {
 			if (doctorJsonRequested) {
-				if (doctorArtifactsRequested) {
+				if (doctorSubcommand === "artifacts") {
 					console.log(
 						renderArtifactDoctorJson(
 							createArtifactDoctorFailureReport(
@@ -543,11 +547,12 @@ try {
 									json: true,
 								},
 								"invocation.invalid",
+								doctorSubcommand === "migrate" ? "doctor migrate" : "doctor",
 							),
 						),
 					)
 				}
-			} else if (doctorArtifactsRequested) {
+			} else if (doctorSubcommand === "artifacts") {
 				reportArtifactDoctorInvocationError(
 					{},
 					"The artifact doctor invocation is invalid. Use doctor artifacts --help for usage.",

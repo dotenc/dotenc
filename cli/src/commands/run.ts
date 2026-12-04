@@ -203,8 +203,8 @@ export const runCommand = async (
 	if (legacyEnvironments.size > 0) {
 		const names = [...legacyEnvironments].sort().join(", ")
 		const migrate = options.localOnly
-			? "dotenc doctor --local-only --migrate"
-			: "dotenc doctor --migrate"
+			? "dotenc doctor migrate --local-only"
+			: "dotenc doctor migrate"
 		console.error(
 			`${chalk.yellow("Warning:")} Loaded legacy environment format in ${names}. Upgrade to v3 with ${migrate}.`,
 		)

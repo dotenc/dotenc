@@ -81,17 +81,40 @@ test("dev and run warn until doctor migrates the selected legacy layers", async 
 			const result = runCli(home, nested, args)
 			expect(result.exitCode).toBe(7)
 			expect(result.stdout).toBe("sample")
-			expect(result.stderr.match(/dotenc doctor --migrate/g)).toHaveLength(1)
+			expect(result.stderr.match(/dotenc doctor migrate/g)).toHaveLength(1)
 			expect(result.stderr).toContain("development, personal.alice")
+		}
+
+		for (const { args, command } of [
+			{ args: ["--migrate"], command: "doctor" },
+			{ args: ["migrate", "extra"], command: "doctor migrate" },
+			{ args: ["--all", "migrate", "--local-only"], command: "doctor migrate" },
+			{
+				args: ["migrate", "--all", "--profile", "alice"],
+				command: "doctor migrate",
+			},
+		]) {
+			const invalid = runCli(home, nested, ["doctor", "--json", ...args])
+			expect(invalid.exitCode).toBe(2)
+			expect(invalid.stderr).toBe("")
+			expect(JSON.parse(invalid.stdout)).toMatchObject({
+				command,
+				complete: false,
+				findings: [{ id: "invocation.invalid" }],
+			})
 		}
 		expect(files.map((file) => readFileSync(file))).toEqual(original)
 
-		const doctor = (...flags: string[]) => {
-			const result = runCli(home, nested, ["doctor", "--json", ...flags])
+		const doctor = (...args: string[]) => {
+			const result = runCli(home, nested, ["doctor", ...args, "--json"])
 			expect(result.exitCode).toBe(0)
 			expect(result.stderr).toBe("")
 			expect(result.stdout).not.toContain("MIGRATION_FIXTURE")
-			return JSON.parse(result.stdout)
+			const report = JSON.parse(result.stdout)
+			expect(report.command).toBe(
+				args.includes("migrate") ? "doctor migrate" : "doctor",
+			)
+			return report
 		}
 		expect(doctor("--local-only").findings).toContainEqual(
 			expect.objectContaining({
@@ -99,25 +122,25 @@ test("dev and run warn until doctor migrates the selected legacy layers", async 
 				paths: ["app/.env.personal.alice.enc"],
 			}),
 		)
-		doctor("--migrate", "--profile", "alice")
+		doctor("--profile", "alice", "migrate")
 		expect(files.map(readVersion)).toEqual([2, 3, 1])
 		const again = runCli(home, nested, dev)
 		expect(again.stderr).toContain("development. Upgrade")
 		expect(again.stderr).not.toContain("personal.alice")
 
-		doctor("--migrate")
+		doctor("migrate")
 		expect(files.map(readVersion)).toEqual([3, 3, 1])
 		for (const args of [dev, run]) {
 			const result = runCli(home, nested, args)
 			expect(result.exitCode).toBe(7)
 			expect(result.stdout).toBe("sample")
-			expect(result.stderr).not.toContain("doctor --migrate")
+			expect(result.stderr).not.toContain("doctor migrate")
 		}
 
-		doctor("--migrate", "--all")
+		doctor("migrate", "--all")
 		expect(files.map(readVersion)).toEqual([3, 3, 3])
 		const migrated = files.map((file) => readFileSync(file))
-		expect(doctor("--migrate", "--all").passed).toContainEqual(
+		expect(doctor("migrate", "--all").passed).toContainEqual(
 			expect.objectContaining({ id: "repository.format-current" }),
 		)
 		expect(files.map((file) => readFileSync(file))).toEqual(migrated)

@@ -135,7 +135,7 @@ export type DoctorPassedCheck = {
 
 export type DoctorReport = {
 	schemaVersion: typeof DOCTOR_REPORT_SCHEMA_VERSION
-	command: "doctor"
+	command: "doctor" | "doctor migrate"
 	complete: boolean
 	scope: {
 		mode: "effective" | "local" | "all"
@@ -2366,7 +2366,7 @@ const inspectEnvelopes = async (
 			"repository.legacy-format",
 			"info",
 			"environment format",
-			"Legacy environment files can be upgraded to v3. Add --migrate to this doctor command.",
+			"Run dotenc doctor migrate with the same scope options to upgrade these legacy files to v3.",
 			{ paths: legacyFiles.map((file) => file.relative) },
 		)
 	}
@@ -2847,7 +2847,7 @@ export const createDoctorReport = (
 
 export const migrateDoctorEnvironments = async (
 	options: DoctorOptions = {},
-) => {
+): Promise<DoctorReport> => {
 	const candidates: LegacyEnvironmentFile[] = []
 	const scope = {
 		...options,
@@ -2862,9 +2862,12 @@ export const migrateDoctorEnvironments = async (
 				"environment format",
 				"No legacy files need migration in this scope.",
 			)
-			return { ...before, ...summarize(before, options.strict ?? false) }
 		}
-		return before
+		return {
+			...before,
+			command: "doctor migrate",
+			...summarize(before, options.strict ?? false),
+		}
 	}
 
 	const migrated: string[] = []
@@ -2921,5 +2924,9 @@ export const migrateDoctorEnvironments = async (
 			"Could not authenticate or save these files. Check the original names, key access and write permissions, then retry.",
 			{ paths: failed },
 		)
-	return { ...report, ...summarize(report, options.strict ?? false) }
+	return {
+		...report,
+		command: "doctor migrate",
+		...summarize(report, options.strict ?? false),
+	}
 }

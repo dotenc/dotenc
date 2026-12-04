@@ -165,7 +165,7 @@ describe("runCommand", () => {
 			expect(capturedEnv?.API_KEY).toBe("abc123")
 			expect(errSpy).toHaveBeenCalledTimes(1)
 			expect(String(errSpy.mock.calls[0][0])).toContain(
-				"staging. Upgrade to v3 with dotenc doctor --migrate",
+				"staging. Upgrade to v3 with dotenc doctor migrate",
 			)
 
 			if (!exitHandler)

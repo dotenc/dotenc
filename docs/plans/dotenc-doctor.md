@@ -20,7 +20,7 @@ dotenc doctor --local-only
 dotenc doctor --all
 dotenc doctor --json
 dotenc doctor --strict
-dotenc doctor --migrate
+dotenc doctor migrate
 ```
 
 The default scope mirrors `dotenc dev`: project root through the current
@@ -127,10 +127,10 @@ The command authenticates the old ID and preserves plaintext and recipients.
 
 ## Repair Boundary
 
-Plain doctor is read-only. The explicit `--migrate` option upgrades valid legacy
-envelopes in the selected scope to v3. Preview candidates with the same scope
-flags and omit `--migrate`. Migration authenticates each source, preserves its
-plaintext and recipient wrappers, and reports each successful or failed path.
+Plain `dotenc doctor` previews eligible files. Run `dotenc doctor migrate` with
+the same scope flags to upgrade those legacy envelopes to v3. Migration
+authenticates each source, preserves its plaintext and recipient wrappers,
+and reports each successful or failed path.
 It may use a configured key provider. Repeating it skips current v3 files.
 The original 0.14.0 release shipped read-only diagnostics.
 

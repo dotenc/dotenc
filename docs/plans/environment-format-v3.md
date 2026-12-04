@@ -82,7 +82,7 @@ the platform cryptographic random source.
 - Create new environments as v3. Migrate legacy files on a changed interactive
   edit, a full replacement through stdin (including editor saves), or an explicit
   `env rename`. Reads and unchanged interactive sessions leave files untouched.
-- Plain doctor lists eligible legacy files. `dotenc doctor --migrate` upgrades
+- Plain doctor lists eligible legacy files. `dotenc doctor migrate` upgrades
   them in place using their existing filenames and recipient wrappers. It
   honors the effective, local, recursive, and explicit personal-profile scopes.
   Report successes and failures by path so a partial migration can be retried.
