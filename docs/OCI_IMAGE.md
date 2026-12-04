@@ -1,6 +1,6 @@
 # dotenc CLI OCI image
 
-This guide moved to [Container images](https://dotenc.org/docs/ci/containers/).
+Read the [CLI container image guide](https://dotenc.org/docs/ci/containers/) on the dotenc docs site.
 
 [Markdown version](https://dotenc.org/docs/markdown/ci/containers.md) · [Source in this repository](../docs-site/src/content/docs/ci/containers.md)
 

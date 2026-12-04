@@ -1,6 +1,6 @@
 # GitHub Actions runbook
 
-This guide moved to [GitHub Actions](https://dotenc.org/docs/ci/github-actions/).
+Read the [GitHub Actions integration guide](https://dotenc.org/docs/ci/github-actions/) on the dotenc docs site.
 
 [Markdown version](https://dotenc.org/docs/markdown/ci/github-actions.md) · [Source in this repository](../docs-site/src/content/docs/ci/github-actions.md)
 
