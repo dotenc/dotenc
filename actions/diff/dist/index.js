@@ -12827,16 +12827,19 @@ function readString2(buffer, offset) {
   if (!bytes)
     return null;
   return {
-    value: bytes.value.toString("ascii"),
+    value: bytes.value.toString("latin1"),
     nextOffset: bytes.nextOffset
   };
 }
-function stripMpintPadding(value) {
-  let offset = 0;
-  while (offset < value.length - 1 && value[offset] === 0) {
-    offset += 1;
-  }
-  return value.subarray(offset);
+function positiveMpint(bytes) {
+  if (bytes.length === 0 || bytes[0] >= 128)
+    return null;
+  const magnitude = bytes[0] === 0 ? bytes.subarray(1) : bytes;
+  if (magnitude.length === 0 || magnitude.length > 16384 / 8)
+    return null;
+  if (bytes[0] === 0 && magnitude[0] < 128)
+    return null;
+  return magnitude;
 }
 function parseEd255192(buffer, offset) {
   const rawPublicKey = readBytes2(buffer, offset);
@@ -12861,12 +12864,20 @@ function parseRsa(buffer, offset) {
   const modulus = readBytes2(buffer, exponent.nextOffset);
   if (!modulus || modulus.nextOffset !== buffer.length)
     return null;
+  const e = positiveMpint(exponent.value);
+  const n = positiveMpint(modulus.value);
+  if (!e || !n || !(e[e.length - 1] & 1) || !(n[n.length - 1] & 1))
+    return null;
+  if (e.length === 1 && e[0] < 3 || e.length > n.length)
+    return null;
+  if (e.length === n.length && e.compare(n) >= 0)
+    return null;
   try {
     return import_node_crypto8.default.createPublicKey({
       key: {
         kty: "RSA",
-        e: stripMpintPadding(exponent.value).toString("base64url"),
-        n: stripMpintPadding(modulus.value).toString("base64url")
+        e: e.toString("base64url"),
+        n: n.toString("base64url")
       },
       format: "jwk"
     });

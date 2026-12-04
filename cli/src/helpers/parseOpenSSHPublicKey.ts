@@ -15,17 +15,18 @@ function readString(buffer: Buffer, offset: number): ReadResult<string> {
 	const bytes = readBytes(buffer, offset)
 	if (!bytes) return null
 	return {
-		value: bytes.value.toString("ascii"),
+		value: bytes.value.toString("latin1"),
 		nextOffset: bytes.nextOffset,
 	}
 }
 
-function stripMpintPadding(value: Buffer): Buffer {
-	let offset = 0
-	while (offset < value.length - 1 && value[offset] === 0) {
-		offset += 1
-	}
-	return value.subarray(offset)
+// SSH positive mpints may need one sign byte. OpenSSH caps their magnitude at 16384 bits.
+function positiveMpint(bytes: Buffer): Buffer | null {
+	if (bytes.length === 0 || bytes[0] >= 0x80) return null
+	const magnitude = bytes[0] === 0 ? bytes.subarray(1) : bytes
+	if (magnitude.length === 0 || magnitude.length > 16384 / 8) return null
+	if (bytes[0] === 0 && magnitude[0] < 0x80) return null
+	return magnitude
 }
 
 function parseEd25519(buffer: Buffer, offset: number): crypto.KeyObject | null {
@@ -52,12 +53,18 @@ function parseRsa(buffer: Buffer, offset: number): crypto.KeyObject | null {
 	const modulus = readBytes(buffer, exponent.nextOffset)
 	if (!modulus || modulus.nextOffset !== buffer.length) return null
 
+	const e = positiveMpint(exponent.value)
+	const n = positiveMpint(modulus.value)
+	if (!e || !n || !(e[e.length - 1] & 1) || !(n[n.length - 1] & 1)) return null
+	if ((e.length === 1 && e[0] < 3) || e.length > n.length) return null
+	if (e.length === n.length && e.compare(n) >= 0) return null
+
 	try {
 		return crypto.createPublicKey({
 			key: {
 				kty: "RSA",
-				e: stripMpintPadding(exponent.value).toString("base64url"),
-				n: stripMpintPadding(modulus.value).toString("base64url"),
+				e: e.toString("base64url"),
+				n: n.toString("base64url"),
 			},
 			format: "jwk",
 		})

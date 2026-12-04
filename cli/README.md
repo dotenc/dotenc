@@ -471,21 +471,37 @@ In a real-world scenario, you will likely have multiple environments (e.g., `dev
 
 ### Granting access to a new team member
 
-Alice just joined your team and she needs access to the shared environments, except `production`. She already has an SSH key (because of course she does - she's a developer).
-
-She sends you her public key (`~/.ssh/id_ed25519.pub`) — it's a public key, so Slack, email, or even a sticky note will do — and you grant her access:
+Alice opens a pull request containing only her public key. From her clone of
+the project, she runs:
 
 ```bash
-git checkout -b grant-alice-key
-dotenc key add alice --from-file alice.pub
-dotenc auth grant development alice
-dotenc auth grant test alice
-git add .
-git commit -m "Grant alice access to development and test environments"
-git push
+git switch -c add-alice-key
+dotenc key add alice --from-file ~/.ssh/id_ed25519.pub
+git add .dotenc/alice.pub
+git commit -m "Add Alice's public key"
+git push -u origin add-alice-key
 ```
 
-Now, Alice will be able to decrypt the `development` and `test` environments using her SSH key. No new tools for her to install, no custom keys to generate - just her existing SSH key.
+Before merging, a teammate compares the output of
+`openssl dgst -sha256 .dotenc/alice.pub` in the PR checkout with the digest Alice computed from her own locally
+generated file. Compare the two over a trusted channel. Merging the key registers Alice’s identity.
+She still needs a grant for each environment.
+
+After the key PR merges, a teammate who can decrypt both `development` and
+`test` starts from the updated default branch and opens a grant PR:
+
+```bash
+git switch -c grant-alice-access
+dotenc auth grant development alice
+dotenc auth grant test alice
+git add .env.development.enc .env.test.enc
+git commit -m "Grant Alice access to development and test"
+git push -u origin grant-alice-access
+```
+
+Once the grant PR merges, Alice pulls the changes and can use those two
+environments with her matching SSH private key. Production permissions stay
+as they were.
 
 ### Revoking access from a team member
 
@@ -854,7 +870,7 @@ These types are widely supported and provide strong security guarantees.
 ### Adding a public key
 
 ```bash
-dotenc key add [name] [--from-private-key <name-or-selector>] [--from-ssh <path>] [-f, --from-file <file>] [-s, --from-string <pem_string>]
+dotenc key add [name] [--from-private-key <name-or-selector>] [--from-ssh <path>] [-f, --from-file <file>] [-s, --from-string <key_string>]
 ```
 
 Adds a public key into the project (`.dotenc/<name>.pub`).
@@ -862,10 +878,10 @@ Adds a public key into the project (`.dotenc/<name>.pub`).
 - `--from-ssh <path>` — Derive the public key from an SSH key file (private or public). Supports both Ed25519 and RSA keys.
 - `--from-private-key <name-or-selector>` — Choose a discovered private-key
   candidate by name or qualified selector.
-- `-f, --from-file <file>` — Read a public (or private) key from a PEM file.
-- `-s, --from-string <pem_string>` — Use a PEM string directly.
+- `-f, --from-file <file>` — Read an OpenSSH or PEM key file.
+- `-s, --from-string <key_string>` — Read an OpenSSH public-key line or a PEM string.
 - No arguments — Interactive mode: choose a discovered SSH key, create a local
-  key, or paste a PEM public key.
+  key, or paste an OpenSSH or PEM public key.
 - Key names may contain letters, numbers, dots (`.`), hyphens (`-`), and underscores (`_`).
 
 ### Listing public keys
