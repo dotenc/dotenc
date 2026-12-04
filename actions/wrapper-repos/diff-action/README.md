@@ -3,7 +3,7 @@
 Report changes to encrypted environments on pull requests. Reviewers can see
 variable names, recipient changes, and whether a value changed. This can expose
 easily guessed values. Grant the dedicated diff identity access only to
-environments suitable for disclosure to all pull-request authors.
+environments suitable for disclosure to everyone who can read the pull request. In a public repository, anyone can read the report.
 
 For a public repository, first [check the Actions event policy for the diff workflow](https://dotenc.org/docs/ci/github-actions/#actions-policy-for-public-repositories).
 

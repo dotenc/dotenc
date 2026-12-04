@@ -10,7 +10,7 @@ mounted at `/docs/` inside the existing GitHub Pages artifact.
   Use standard Markdown headings for important notes in shared guides. GitHub
   alert markers such as `[!IMPORTANT]` render as literal text on the site.
 - Never edit or commit `src/content/docs/imported/`, `public/`, `.astro/`, or
-  `dist/`. `bun run content:prepare` generates imported pages, CLI help, Markdown
+  `dist/`. `bun run --cwd docs-site content:prepare` generates imported pages, CLI help, Markdown
   exports, and `llms.txt`. New generated routes need explicit sidebar entries.
 - Keep complete provider examples in their canonical runbook or workflow template.
   Link to the relevant section from overviews and package READMEs.

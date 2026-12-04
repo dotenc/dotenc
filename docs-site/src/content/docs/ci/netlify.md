@@ -42,74 +42,48 @@ In this mode, GitHub only sends repository events through Netlify's Git
 integration. Netlify is the system that decrypts dotenc values, so Netlify gets
 the provider identity.
 
-### 1. Create a dedicated Netlify key
+### 1. Grant the production identity access
 
-Create a key specifically for Netlify. This example creates a passwordless key;
-if you choose a passphrase-protected key, also store
-`DOTENC_PRIVATE_KEY_PASSPHRASE` on Netlify as described below:
+In a project with an encrypted `production` environment, generate a dedicated
+key and commit its public key and grant:
 
 ```bash
-# Keep this shell open until the provider key is stored and the temporary files are removed.
+# Keep this shell open until the key is stored and the temporary files are removed.
 key_dir="$(mktemp -d)"
-ssh-keygen -t ed25519 -f "$key_dir/netlify_key" -N "" -C "netlify"
+ssh-keygen -t ed25519 -f "$key_dir/netlify-production" -N "" -C "netlify-production"
+dotenc key add netlify-production --from-ssh "$key_dir/netlify-production"
+dotenc auth grant production netlify-production
+git add .dotenc/netlify-production.pub .env.production.enc
+git commit -m "Grant Netlify production builds access"
 ```
 
-Add the public key to the project and grant only the encrypted environments
-that Netlify should build:
+### 2. Store a different key for each build context
+
+In the Netlify project settings, set `DOTENC_PRIVATE_KEY_BASE64` for
+the **Production** deploy context only. Use the **Builds** scope and mark the variable as secret. Encode the production key for that field:
 
 ```bash
-dotenc key add netlify --from-ssh "$key_dir/netlify_key"
-dotenc auth grant production netlify
-git add .dotenc .env.production.enc
-git commit -m "Grant Netlify access to production environment"
+base64 < "$key_dir/netlify-production" | tr -d '\n'
 ```
 
-If Deploy Previews or branch deploys use a separate encrypted environment,
-grant that environment explicitly:
+After saving it, remove the local key files:
 
 ```bash
-dotenc auth grant preview netlify
-git add .dotenc .env.preview.enc
-git commit -m "Grant Netlify access to preview environment"
-```
-
-### 2. Store the private key on Netlify
-
-Create a Netlify environment variable named `DOTENC_PRIVATE_KEY_BASE64` in the
-site or team settings for every deploy context that will run dotenc-backed
-builds. If the private key is encrypted, also create
-`DOTENC_PRIVATE_KEY_PASSPHRASE` in the same deploy contexts.
-
-Recommended settings:
-
-- Name: `DOTENC_PRIVATE_KEY_BASE64`
-- Scope: `Builds`
-- Deploy context: explicit contexts such as `production`, `deploy-preview`, or
-  `branch-deploy`
-- Secret flag: mark the value as containing secret values when using Netlify's
-  Secrets Controller
-- Ownership: site-level unless several Netlify sites intentionally share the
-  same provider key
-
-For passphrase-protected keys, use the same settings for
-`DOTENC_PRIVATE_KEY_PASSPHRASE`.
-
-The value must be the base64-encoded private key file:
-
-```bash
-base64 < "$key_dir/netlify_key" | tr -d '\n'
-```
-
-`DOTENC_PRIVATE_KEY` with the raw private key text is still supported for
-backwards compatibility, but provider setup should prefer
-`DOTENC_PRIVATE_KEY_BASE64`.
-
-After the key is stored on Netlify, delete the local copy:
-
-```bash
-rm "${key_dir:?}/netlify_key" "$key_dir/netlify_key.pub"
+rm "${key_dir:?}/netlify-production" "$key_dir/netlify-production.pub"
 rmdir "$key_dir"
 ```
+
+For trusted preview builds that need the encrypted `preview` environment,
+repeat the key generation, grant, storage, and cleanup steps with
+`netlify-preview` as the key filename and alias, and `preview` as the **only**
+environment granted to it. Stage `.dotenc/netlify-preview.pub` and
+`.env.preview.enc`. Set the preview key as the value of the same variable for
+the **Deploy Previews** and **Branch deploys** contexts only. If you use passphrases, scope
+`DOTENC_PRIVATE_KEY_PASSPHRASE` to the corresponding key’s context.
+
+Build scripts and dependencies can read any key provided to their build.
+Withhold bootstrap credentials from builds that execute untrusted changes.
+Review the site’s [untrusted deploys policy](https://docs.netlify.com/deploy/deploy-overview/#untrusted-deploys-policy) before enabling secret-bearing previews.
 
 ### 3. Install dotenc in the project build
 
@@ -152,7 +126,8 @@ script:
 #!/usr/bin/env sh
 set -eu
 
-selected="${DOTENC_ENVIRONMENT:-${CONTEXT:-production}}"
+selected="${DOTENC_ENVIRONMENT:-${CONTEXT:-}}"
+: "${selected:?Set DOTENC_ENVIRONMENT or supply the Netlify deploy context}"
 
 case "$selected" in
   production) dotenc_env="production" ;;
@@ -160,27 +135,25 @@ case "$selected" in
   *) dotenc_env="$selected" ;;
 esac
 
-exec dotenc run --strict -e "$dotenc_env" npm run build
+exec ./node_modules/.bin/dotenc run --strict -e "$dotenc_env" npm run build
 ```
 
 Then configure Netlify to run that script:
 
 ```toml
 [build]
-  command = "./scripts/netlify-build.sh"
+  command = "sh scripts/netlify-build.sh"
   publish = "dist"
 ```
 
-The Netlify key must be granted to every dotenc environment the script can
-select.
+Each context receives only the key for its selected environment.
 
 ## Security notes
 
 - Use a separate dotenc key for Netlify instead of reusing a developer,
   GitHub Actions, Vercel, or EAS key.
 - Grant the Netlify key only to environments that Netlify builds.
-- Store the bootstrap key with the `Builds` scope. Add `Functions` or Edge
-  runtime scopes only if deployed runtime code truly needs that variable.
+- Keep the bootstrap key scoped to `Builds`. Configure runtime credentials separately.
 - Do not store the Netlify provider key in GitHub for this path.
 - Do not print decrypted values, run `env`, or enable shell tracing with
   `set -x`.

@@ -144,6 +144,8 @@ The important ordering is:
 4. Export allowlisted dotenc values before Expo config resolution or prebuild.
 5. Run the usual EAS build steps.
 
+If the app installs private npm packages, set a read-only `NPM_TOKEN` scoped to those packages as a secret in the EAS project’s build environment. Run `eas/use_npm_token` before `eas/install_node_modules` so the install can fetch those packages. For public dependencies, omit the token and its setup step. See [Expo’s private package guide](https://docs.expo.dev/build-reference/private-npm-packages/).
+
 For Android Play Store builds, the custom build must also inject signing
 credentials before Gradle runs:
 
@@ -152,6 +154,7 @@ build:
   name: Android production build with dotenc
   steps:
     - eas/checkout
+    - eas/use_npm_token # Only for private npm packages
     - eas/install_node_modules
 
     - run:
@@ -319,6 +322,7 @@ jobs:
     runs_on: linux-medium
     steps:
       - uses: eas/checkout
+      - uses: eas/use_npm_token # Only for private npm packages
       - uses: eas/install_node_modules
       - name: Install dotenc
         run: npm install -g @dotenc/cli

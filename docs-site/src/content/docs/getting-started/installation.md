@@ -183,5 +183,6 @@ The production key fingerprints and immutable key URLs are recorded in the
 
 ```sh
 dotenc --version
-dotenc init
 ```
+
+When you’re ready to initialize a project, follow the [quick start](/docs/getting-started/quickstart/).

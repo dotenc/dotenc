@@ -17,7 +17,7 @@ dotenc tools install-github-diffs \
 
 The report intentionally exposes variable names, recipient changes, and a
 changed/unchanged equality signal. Install it only when that disclosure is
-acceptable for every pull-request author. Short codes and other easily guessed
+acceptable for everyone who can read the pull request, including the public in a public repository. Short codes and other easily guessed
 values can be inferred from this signal. Exclude environments containing them. Repositories that GitHub reports as
 forks require an explicit `--allow-fork` acknowledgement.
 

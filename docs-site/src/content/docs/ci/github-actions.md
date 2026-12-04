@@ -129,6 +129,7 @@ fork; it does not install anything in or disclose secrets from the upstream
 repository. Separately, any pull request author, including the author of a fork
 pull request, can trigger an installed workflow and observe variable names,
 recipient changes, and the changed/unchanged equality signal described below.
+Everyone who can read the pull request can also read the report.
 
 For non-interactive use, the command fails closed unless you provide `--yes`,
 an explicit repeatable `--environment`/`-e` selection or `--all`, and

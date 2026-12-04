@@ -42,72 +42,47 @@ In this mode, GitHub only sends repository events through the Vercel Git
 integration. Vercel is the system that decrypts dotenc values, so Vercel gets
 the provider identity.
 
-### 1. Create a dedicated Vercel key
+### 1. Grant the production identity access
 
-Create a key specifically for Vercel. This example creates a passwordless key;
-if you choose a passphrase-protected key, also store
-`DOTENC_PRIVATE_KEY_PASSPHRASE` on Vercel as described below:
+In a project with an encrypted `production` environment, generate a dedicated
+key and commit its public key and grant:
 
 ```bash
-# Keep this shell open until the provider key is stored and the temporary files are removed.
+# Keep this shell open until the key is stored and the temporary files are removed.
 key_dir="$(mktemp -d)"
-ssh-keygen -t ed25519 -f "$key_dir/vercel_key" -N "" -C "vercel"
+ssh-keygen -t ed25519 -f "$key_dir/vercel-production" -N "" -C "vercel-production"
+dotenc key add vercel-production --from-ssh "$key_dir/vercel-production"
+dotenc auth grant production vercel-production
+git add .dotenc/vercel-production.pub .env.production.enc
+git commit -m "Grant Vercel production builds access"
 ```
 
-Add the public key to the project and grant only the encrypted environments
-that Vercel should build:
+### 2. Store a different key for each build context
+
+In the Vercel project settings, set `DOTENC_PRIVATE_KEY_BASE64` for
+**Production** only. Mark the project variable as sensitive. Encode the production key for that field:
 
 ```bash
-dotenc key add vercel --from-ssh "$key_dir/vercel_key"
-dotenc auth grant production vercel
-git add .dotenc .env.production.enc
-git commit -m "Grant Vercel access to production environment"
+base64 < "$key_dir/vercel-production" | tr -d '\n'
 ```
 
-If Vercel Preview Deployments use a separate encrypted environment, grant that
-environment explicitly:
+After saving it, remove the local key files:
 
 ```bash
-dotenc auth grant preview vercel
-git add .dotenc .env.preview.enc
-git commit -m "Grant Vercel access to preview environment"
-```
-
-### 2. Store the private key on Vercel
-
-Create a Vercel environment variable named `DOTENC_PRIVATE_KEY_BASE64` in the
-project settings for every Vercel environment that will run dotenc-backed
-builds. If the private key is encrypted, also create
-`DOTENC_PRIVATE_KEY_PASSPHRASE` in the same Vercel environments.
-
-Recommended settings:
-
-- Name: `DOTENC_PRIVATE_KEY_BASE64`
-- Environment: `Production`, `Preview`, or a custom environment that maps to a
-  granted dotenc environment
-- Type: sensitive where Vercel supports sensitive environment variables
-- Scope: project-level unless several Vercel projects intentionally share the
-  same provider key
-
-For passphrase-protected keys, use the same settings for
-`DOTENC_PRIVATE_KEY_PASSPHRASE`.
-
-The value must be the base64-encoded private key file:
-
-```bash
-base64 < "$key_dir/vercel_key" | tr -d '\n'
-```
-
-`DOTENC_PRIVATE_KEY` with the raw private key text is still supported for
-backwards compatibility, but provider setup should prefer
-`DOTENC_PRIVATE_KEY_BASE64`.
-
-After the key is stored on Vercel, delete the local copy:
-
-```bash
-rm "${key_dir:?}/vercel_key" "$key_dir/vercel_key.pub"
+rm "${key_dir:?}/vercel-production" "$key_dir/vercel-production.pub"
 rmdir "$key_dir"
 ```
+
+For trusted preview builds that need the encrypted `preview` environment,
+repeat the key generation, grant, storage, and cleanup steps with
+`vercel-preview` as the key filename and alias, and `preview` as the **only**
+environment granted to it. Stage `.dotenc/vercel-preview.pub` and
+`.env.preview.enc`. Set the preview key as the value of the same variable for
+**Preview** only. If you use passphrases, scope
+`DOTENC_PRIVATE_KEY_PASSPHRASE` to the corresponding key’s context.
+
+Build scripts and dependencies can read any key provided to their build.
+Withhold bootstrap credentials from builds that execute untrusted changes.
 
 ### 3. Install dotenc in the project build
 
@@ -147,25 +122,20 @@ the Vercel environment to a dotenc environment in a small script:
 #!/usr/bin/env sh
 set -eu
 
-selected="${DOTENC_ENVIRONMENT:-${VERCEL_TARGET_ENV:-${VERCEL_ENV:-production}}}"
+selected="${DOTENC_ENVIRONMENT:-${VERCEL_TARGET_ENV:-${VERCEL_ENV:-}}}"
+: "${selected:?Set DOTENC_ENVIRONMENT for this deployment or expose Vercel system variables}"
 
-case "$selected" in
-  production) dotenc_env="production" ;;
-  preview) dotenc_env="preview" ;;
-  *) dotenc_env="$selected" ;;
-esac
-
-exec dotenc run --strict -e "$dotenc_env" npm run build
+exec ./node_modules/.bin/dotenc run --strict -e "$selected" npm run build
 ```
 
 Set Vercel's Build Command to run that script, for example:
 
 ```bash
-./scripts/vercel-build.sh
+sh scripts/vercel-build.sh
 ```
 
-The Vercel key must be granted to every dotenc environment the script can
-select.
+For a custom deployment environment, scope a dedicated key and set
+`DOTENC_ENVIRONMENT` to its matching encrypted environment.
 
 ## Security notes
 

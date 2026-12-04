@@ -31,7 +31,7 @@ dotenc auth grant development alice
 dotenc auth grant test alice
 git add .dotenc/alice.pub .env.development.enc .env.test.enc
 git commit -m "Grant alice access to development and test environments"
-git push
+git push -u origin grant-alice-key
 ```
 
 Now, Alice will be able to decrypt the `development` and `test` environments using her SSH key. Alice needs the dotenc CLI installed and her existing SSH private key available locally.
