@@ -50,7 +50,7 @@
   "bugs": {
     "url": "https://github.com/dotenc/dotenc/issues"
   },
-  "homepage": "https://github.com/dotenc/dotenc#readme",
+  "homepage": "https://dotenc.org/docs/",
   "keywords": [
     "dotenv",
     "env",

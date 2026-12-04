@@ -26,22 +26,11 @@ The trusted `pull_request_target` workflow example for the diff action lives at
 [`actions/examples/diff.yml`](./examples/diff.yml). It deliberately does not
 check out pull-request code.
 
-A verified semantic no-op, including formatting-only or same-key ciphertext
-churn, writes no job summary or new comment. With comments enabled, the action
-removes every stale marker comment it verifies is its own; cleanup failure fails
-the check. A dedicated-recipient data-key change is shown compactly as `Data key
-rotated` only when plaintext bytes, the effective environment format version,
-and recipient metadata are unchanged and all recipient wrapper blobs changed.
-The action compares only the base and head keys unwrapped for that dedicated
-recipient, using `timingSafeEqual`, and zeroes both keys afterward; it does not
-verify every recipient wrapper's contents or emit a data key or any hash,
-fingerprint, or other derived identifier of one.
-
 `actions/diff/dist/index.js` is the committed Node 24 bundle used at runtime.
 After changing its TypeScript source or the shared diff engine, run
 `bun run actions:test-diff`, `bun run actions:typecheck-diff`, and
 `bun run actions:build-diff`; CI rebuilds the bundle, compares it byte-for-byte,
 and checks the committed artifact with Node 24.
 
-See [docs/GITHUB_ACTIONS.md](../docs/GITHUB_ACTIONS.md) for setup guidance,
+See [the GitHub Actions runbook](https://dotenc.org/docs/ci/github-actions/) for setup guidance,
 security notes, and examples.

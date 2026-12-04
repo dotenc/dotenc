@@ -9,6 +9,7 @@ WORKDIR /repo
 COPY package.json bun.lock bunfig.toml tsconfig.base.json ./
 COPY cli/package.json cli/tsconfig.json cli/
 COPY website/package.json website/package.json
+COPY docs-site/package.json docs-site/package.json
 
 RUN bun install --frozen-lockfile
 
@@ -49,7 +50,7 @@ LABEL org.opencontainers.image.title="dotenc CLI (Alpine)" \
 	org.opencontainers.image.description="Git-native encrypted environments powered by SSH keys" \
 	org.opencontainers.image.source="https://github.com/dotenc/dotenc" \
 	org.opencontainers.image.url="https://github.com/dotenc/dotenc" \
-	org.opencontainers.image.documentation="https://github.com/dotenc/dotenc/blob/main/docs/OCI_IMAGE.md" \
+	org.opencontainers.image.documentation="https://dotenc.org/docs/ci/containers/" \
 	org.opencontainers.image.licenses="MIT" \
 	org.opencontainers.image.version="${DOTENC_VERSION}" \
 	org.opencontainers.image.revision="${VCS_REF}"
@@ -83,7 +84,7 @@ LABEL org.opencontainers.image.title="dotenc CLI" \
 	org.opencontainers.image.description="Git-native encrypted environments powered by SSH keys" \
 	org.opencontainers.image.source="https://github.com/dotenc/dotenc" \
 	org.opencontainers.image.url="https://github.com/dotenc/dotenc" \
-	org.opencontainers.image.documentation="https://github.com/dotenc/dotenc/blob/main/docs/OCI_IMAGE.md" \
+	org.opencontainers.image.documentation="https://dotenc.org/docs/ci/containers/" \
 	org.opencontainers.image.licenses="MIT" \
 	org.opencontainers.image.version="${DOTENC_VERSION}" \
 	org.opencontainers.image.revision="${VCS_REF}"

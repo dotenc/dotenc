@@ -17,9 +17,7 @@ describe("usage hints", () => {
 })
 
 describe("docs url", () => {
-	test("resolves docs url from package metadata", () => {
-		const docsUrl = _resolveDocsUrl()
-		expect(typeof docsUrl).toBe("string")
-		expect(docsUrl).toContain("github.com/dotenc/dotenc")
+	test("points the init hint to the public documentation", () => {
+		expect(_resolveDocsUrl()).toBe("https://dotenc.org/docs/")
 	})
 })

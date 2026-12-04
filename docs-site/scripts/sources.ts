@@ -1,0 +1,62 @@
+export const legacyGuideRoutes = {
+	"docs/INSTALLATION.md": "getting-started/installation",
+	"docs/GITHUB_ACTIONS.md": "ci/github-actions",
+	"docs/EXPO_EAS.md": "ci/expo-eas",
+	"docs/VERCEL.md": "ci/vercel",
+	"docs/NETLIFY.md": "ci/netlify",
+	"docs/CLOUDFLARE.md": "ci/cloudflare",
+	"docs/COOLIFY.md": "ci/coolify",
+	"docs/RAILPACK.md": "ci/railpack",
+	"docs/NIXPACKS.md": "ci/nixpacks",
+	"docs/OCI_IMAGE.md": "ci/containers",
+	"docs/LINUX_PACKAGES.md": "getting-started/installation",
+} as const
+
+/** Documents with a separate repository or package entry point. */
+export const sources = [
+	{
+		file: "docs/VSCODE.md",
+		slug: "integrations/vscode",
+		title: "VS Code extension",
+	},
+	{
+		file: "SECURITY.md",
+		slug: "security/model",
+		title: "Security specification",
+	},
+] as const
+
+export const commands = [
+	[],
+	["init"],
+	["dev"],
+	["run"],
+	["whoami"],
+	["env"],
+	["env", "create"],
+	["env", "edit"],
+	["env", "list"],
+	["env", "rename"],
+	["env", "rotate"],
+	["env", "delete"],
+	["env", "encrypt"],
+	["env", "decrypt"],
+	["key"],
+	["key", "add"],
+	["key", "list"],
+	["key", "remove"],
+	["auth"],
+	["auth", "grant"],
+	["auth", "revoke"],
+	["auth", "list"],
+	["auth", "purge"],
+	["doctor"],
+	["doctor", "artifacts"],
+	["config"],
+	["update"],
+	["tools"],
+	["tools", "install-agent-skill"],
+	["tools", "install-vscode-extension"],
+	["tools", "install-github-diffs"],
+	["textconv"],
+]

@@ -17,6 +17,7 @@ Never weaken security for convenience. Within those guarantees, treat avoidable 
 - `website/` — marketing/docs website build; see `website/AGENTS.md` for design and validation guidance
 - `scripts/` — coverage merge/summary scripts used by root test coverage workflows
 - `docs/` — implementation references and deep dives (read only when relevant)
+- `docs-site/` — Astro Starlight public documentation; see `docs-site/AGENTS.md` for content sources and validation
 
 Notes:
 
@@ -43,7 +44,7 @@ Notes:
   registry request does not overwrite editor preferences saved during the wait.
 - For every PR, check `README.md` and `SECURITY.md` against the actual product
   behavior. Keep the README simplicity- and DX-first, with a quick start and
-  simple examples at the top and full documentation below. Keep SECURITY
+  simple examples at the top and links to the full documentation. Keep SECURITY
   precise about guarantees, trade-offs, and the overall security model.
 - Clear owned data-key buffers in `finally` after encryption as well as decryption; validate success and failure paths without logging key bytes.
 - Keep `SECURITY.md` in sync with the implementation. Update it whenever you change cryptographic algorithms, key handling, file permissions, input validation, command execution, or the installation flow.
@@ -103,11 +104,12 @@ Coverage (when requested):
 
 ## Pre-Commit Gate
 
-For security remediation, run the `grok` CLI on the complete uncommitted patch
-before committing. Resolve findings locally, record the reviewed diff and file
-hashes, then consolidate the push. Follow `docs/security/weekly-review.md`.
-Documentation-site PR delivery belongs to its separate workflow; audit and
-report its findings here without managing those merges.
+For security remediation, have the `grok` CLI review the complete uncommitted
+patch, including version and documentation changes, before committing. Resolve
+findings and rerun relevant checks locally, then consolidate the push to avoid
+unnecessary CodeRabbit rounds. Follow the privately maintained security-review
+procedure for evidence and failure-path requirements.
+Record the reviewed diff and file hashes.
 
 Before committing any CLI changes, all of the following must pass:
 
@@ -131,9 +133,10 @@ Coverage:
 - `scripts/coverage-summary.sh` and `scripts/merge-lcov.ts` — coverage aggregation details
 - `docs/` — implementation references and deep dives (e.g. `docs/NESTING.md`)
 - `docs/plans/artifact-doctor.md` — artifact scanner contract, encoding/compression limits, redaction, and pre-release acceptance checks; keep incomplete scans distinct from successful scans.
-- `docs/security/weekly-review.md` — standing weekly audit, independent Grok review,
-  protected remediation/release and published-artifact verification workflow.
+- Store per-run security reports, evidence, and operational review guidance
+  outside this repository. Keep docs-site PR delivery separate.
 - `docs/plans/dotenc-doctor.md` — authoritative read-only doctor contract, finding and exit semantics, JSON redaction, and repair boundary.
+- `docs/plans/documentation-site.md` — docs framework decision, GitHub Pages integration, README migration, and skill-link compatibility.
 
 ## Release / Versioning Notes
 
@@ -142,6 +145,6 @@ Coverage:
   `actions/setup/action.yml` and
   `actions/wrapper-repos/setup-action/action.yml`; the setup action must not
   default to npm's mutable `latest` tag.
-- The default OCI runtime is Debian 13 Trixie; retain Bookworm package-install compatibility tests separately. OCI builds must refresh distribution packages and pass `scripts/check-image-security.sh`; see `docs/OCI_IMAGE.md` for package floors and vendor-backport limitations.
+- The default OCI runtime is Debian 13 Trixie; retain Bookworm package-install compatibility tests separately. OCI builds must refresh distribution packages and pass `scripts/check-image-security.sh`; see `docs-site/src/content/docs/ci/containers.md` for package floors and vendor-backport limitations.
 - Validate both JS entrypoint (`dist/cli.js`) and compiled binary when changing CLI build/packaging behavior.
 - Verify releases against the merged commit: npm `gitHead`, the GitHub release tag, and checksum-matched published binaries. A successful merge alone does not confirm publication.

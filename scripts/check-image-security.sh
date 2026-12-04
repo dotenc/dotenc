@@ -1,5 +1,5 @@
 #!/bin/sh
-# Reviewed vendor package floors; sources and remaining exposure: docs/OCI_IMAGE.md.
+# Reviewed vendor package floors; sources and remaining exposure: docs-site/src/content/docs/ci/containers.md.
 # Read-only, also run in each runtime image build before publication.
 set -eu
 

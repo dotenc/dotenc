@@ -765,7 +765,7 @@ installs the separately maintained `dotenc/skills` source from a full-commit
 GitHub archive URL. Updating either pinned input requires an explicit dotenc
 release change.
 
-Alternatively, follow the [installation guide](docs/INSTALLATION.md) to install
+Alternatively, follow the [installation guide](https://dotenc.org/docs/getting-started/installation/) to install
 a native release package, configure APT or RPM manually, or use APK, AUR,
 Homebrew, Scoop, npm, the `ghcr.io/dotenc/cli` OCI image, or a standalone
 binary. Those paths do not execute the install script.
@@ -829,7 +829,7 @@ Official signed APT, RPM, and APK repositories are live at
 `v0.12.1` on 2026-07-20; its protected preflight, clean-install matrix, phased
 R2 publication, and public-edge checks all passed. The exact production trust
 roots and immutable bootstrap objects are recorded in the
-[Linux package repository guide](docs/LINUX_PACKAGES.md#production-trust-roots).
+[installation guide](https://dotenc.org/docs/getting-started/installation/#production-trust-roots).
 
 The trust model separates authenticity from delivery:
 
@@ -868,7 +868,7 @@ The trust model separates authenticity from delivery:
   boundary.
 - The install script pins the SHA-256 of each exact APT, RPM, and APK bootstrap
   key outside the package host. The manual APT and RPM blocks in the
-  [installation guide](docs/INSTALLATION.md) apply the same rule. Both paths
+  [installation guide](https://dotenc.org/docs/getting-started/installation/) apply the same rule. Both paths
   verify downloaded key bytes before privileged repository configuration and
   render signature-enforcing configuration locally. Compromise of
   `packages.dotenc.org` alone therefore cannot substitute a first-install trust
@@ -975,10 +975,6 @@ mandatory in this production path. Re-enable publication after an incident
 only when that validation and the relevant recovery checks in the launch
 runbook pass.
 
-The operational controls, cache classes, key-custody requirements, publication
-order, verification, and recovery procedures are documented in
-[Official Linux Package Repositories](docs/LINUX_PACKAGES.md).
-
 ---
 
 ## OCI Image Trust Model
@@ -999,7 +995,7 @@ Security properties:
 - **Distribution updates** — CI and release builds refresh base images and OS
   packages, then enforce the reviewed package floors in
   `scripts/check-image-security.sh`. This targeted gate is not a complete OS
-  vulnerability scan; see [OCI image security](docs/OCI_IMAGE.md#security-maintenance)
+  vulnerability scan; see [OCI image security](https://dotenc.org/docs/ci/containers/#security-maintenance)
   for sources and remaining vendor limitations.
 - **Variant separation** — default tags contain the glibc binary; `-alpine`
   tags contain the musl binary. Copy only the variant matching the application
@@ -1154,7 +1150,7 @@ Grant the diff identity only to environments whose variable-name changes CI is
 allowed to disclose. A contributor can trigger this workflow and observe the
 redacted variable-name and recipient changes by opening a pull request, so the
 dedicated key's grants define that disclosure boundary. See the
-[GitHub Actions runbook](docs/GITHUB_ACTIONS.md) for the hardened workflow and
+[GitHub Actions runbook](https://dotenc.org/docs/ci/github-actions/) for the hardened workflow and
 [GitHub's current `pull_request_target`
 guidance](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
 
