@@ -145,6 +145,9 @@ Coverage:
 
 ## Release / Versioning Notes
 
+- Reserve `linux-packages` deployment records for Linux repository publication
+  and metadata refreshes. AUR publishing and validation-only runs use the
+  protected environment with deployment tracking disabled.
 - npm CLI releases use `cli/package.json` version (`@dotenc/cli`), not the root `package.json` version.
 - When changing `cli/package.json` version, update the exact default in both
   `actions/setup/action.yml` and

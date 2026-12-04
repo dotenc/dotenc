@@ -435,6 +435,20 @@ describe("Linux package publication manifest", () => {
 		}
 	})
 
+	test("only Linux repository publication records a linux-packages deployment", async () => {
+		for (const [workflow, deployment] of [
+			["publish-linux-packages", "${{ inputs.validate_only != true }}"],
+			["publish-aur-package", false],
+		] as const) {
+			const file = Bun.file(
+				path.resolve(import.meta.dir, `../../.github/workflows/${workflow}.yml`),
+			)
+			expect(Bun.YAML.parse(await file.text())).toMatchObject({
+				jobs: { publish: { environment: { name: "linux-packages", deployment } } },
+			})
+		}
+	})
+
 	test("keeps manual reusable secret validation non-publishing", () => {
 		const releaseWorkflow = readFileSync(
 			path.resolve(import.meta.dir, "../../.github/workflows/release.yml"),
