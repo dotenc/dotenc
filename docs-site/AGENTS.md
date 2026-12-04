@@ -5,8 +5,8 @@ mounted at `/docs/` inside the existing GitHub Pages artifact.
 
 - Author public guides in `src/content/docs/` at the path of their published route.
   The former guide paths in `docs/` are short pointers for existing links.
-  The site imports the root security policy and VS Code extension README from
-  their repository and package locations.
+  The site imports the root security policy and the VS Code guide from
+  `SECURITY.md` and `docs/VSCODE.md`.
   Use standard Markdown headings for important notes in shared guides. GitHub
   alert markers such as `[!IMPORTANT]` render as literal text on the site.
 - Never edit or commit `src/content/docs/imported/`, `public/`, `.astro/`, or

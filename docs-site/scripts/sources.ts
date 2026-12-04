@@ -15,7 +15,7 @@ export const legacyGuideRoutes = {
 /** Documents with a separate repository or package entry point. */
 export const sources = [
 	{
-		file: "vscode-extension/README.md",
+		file: "docs/VSCODE.md",
 		slug: "integrations/vscode",
 		title: "VS Code extension",
 	},
