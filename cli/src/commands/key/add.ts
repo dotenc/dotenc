@@ -6,6 +6,7 @@ import path from "node:path"
 import chalk from "chalk"
 import { isPassphraseProtected } from "../../helpers/isPassphraseProtected"
 import { parseOpenSSHPrivateKey } from "../../helpers/parseOpenSSHKey"
+import { parseOpenSSHPublicKey } from "../../helpers/parseOpenSSHPublicKey"
 import { parsePassphraseProtectedPrivateKey } from "../../helpers/parsePassphraseProtectedPrivateKey"
 import { resolveProjectRoot } from "../../helpers/resolveProjectRoot"
 import { validateKeyName } from "../../helpers/validateKeyName"
@@ -22,33 +23,64 @@ type Options = {
 	fromString?: string
 }
 
-const parsePrivateKeyInput = async (
-	keyContent: string,
-	passphraseProtected: boolean,
-): Promise<KeyObject> => {
-	if (passphraseProtected) {
+// Recognize an OpenSSH public line before looking for private-key markers:
+// its trailing comment is arbitrary text.
+function openSshPublicInput(content: string): KeyObject | undefined {
+	if (!content.trimStart().startsWith("ssh-")) return undefined
+	const key = parseOpenSSHPublicKey(content)
+	if (!key) {
+		console.error(
+			"Invalid OpenSSH public key. Provide a single Ed25519 or RSA public key.",
+		)
+		process.exit(1)
+	}
+	return key
+}
+
+async function importKey(
+	content: string,
+	invalidFormat: string,
+): Promise<KeyObject> {
+	const sshPublic = openSshPublicInput(content)
+	if (sshPublic) return sshPublic
+
+	if (isPassphraseProtected(content)) {
 		const passphrase = process.env.DOTENC_PRIVATE_KEY_PASSPHRASE
 		if (passphrase === undefined) {
-			throw new Error(
-				"passphrase-protected key cannot be parsed without a passphrase",
+			console.error(
+				"Error: the provided key is passphrase-protected. Set DOTENC_PRIVATE_KEY_PASSPHRASE to use it, or provide the public key.",
 			)
+			process.exit(1)
 		}
-
-		const privateKey = await parsePassphraseProtectedPrivateKey(
-			keyContent,
+		const key = await parsePassphraseProtectedPrivateKey(
+			content,
 			passphrase,
-		)
-
-		if (!privateKey) {
-			throw new Error(
-				"failed to decrypt passphrase-protected key with DOTENC_PRIVATE_KEY_PASSPHRASE",
+		).catch(() => null)
+		if (!key) {
+			console.error(
+				"Failed to decrypt the provided key with DOTENC_PRIVATE_KEY_PASSPHRASE. Please verify the passphrase.",
 			)
+			process.exit(1)
 		}
-
-		return privateKey
+		return crypto.createPublicKey(key)
 	}
 
-	return crypto.createPrivateKey(keyContent)
+	try {
+		// Node also derives the public part from an unencrypted PEM private key.
+		return crypto.createPublicKey(content)
+	} catch (error) {
+		try {
+			const privateKey =
+				parseOpenSSHPrivateKey(content) ?? crypto.createPrivateKey(content)
+			return crypto.createPublicKey(privateKey)
+		} catch {
+			console.error(invalidFormat)
+			console.error(
+				`Details: ${error instanceof Error ? error.message : error}`,
+			)
+			process.exit(1)
+		}
+	}
 }
 
 export const keyAddCommand = async (nameArg?: string, options?: Options) => {
@@ -68,52 +100,10 @@ export const keyAddCommand = async (nameArg?: string, options?: Options) => {
 		}
 
 		const keyContent = await fs.readFile(sshPath, "utf-8")
-		const passphraseProtected = isPassphraseProtected(keyContent)
-
-		if (
-			passphraseProtected &&
-			process.env.DOTENC_PRIVATE_KEY_PASSPHRASE === undefined
-		) {
-			console.error(
-				`${chalk.red("Error:")} the provided key is passphrase-protected. Set ${chalk.gray("DOTENC_PRIVATE_KEY_PASSPHRASE")} to use it, or provide a passwordless key.`,
-			)
-			process.exit(1)
-		}
-
-		try {
-			const privateKey = await parsePrivateKeyInput(
-				keyContent,
-				passphraseProtected,
-			)
-			publicKey = crypto.createPublicKey(privateKey)
-		} catch {
-			if (
-				passphraseProtected &&
-				process.env.DOTENC_PRIVATE_KEY_PASSPHRASE !== undefined
-			) {
-				console.error(
-					`${chalk.red("Error:")} failed to decrypt the provided key with ${chalk.gray("DOTENC_PRIVATE_KEY_PASSPHRASE")}. Please verify the passphrase.`,
-				)
-				process.exit(1)
-			}
-
-			const parsed = parseOpenSSHPrivateKey(keyContent)
-			if (parsed) {
-				publicKey = crypto.createPublicKey(parsed)
-			} else {
-				try {
-					publicKey = crypto.createPublicKey(keyContent)
-				} catch (error) {
-					console.error(
-						"Invalid SSH key format. Please provide a valid SSH key file.",
-					)
-					console.error(
-						`Details: ${error instanceof Error ? error.message : error}`,
-					)
-					process.exit(1)
-				}
-			}
-		}
+		publicKey = await importKey(
+			keyContent,
+			"Invalid SSH key format. Provide a supported SSH or PEM key.",
+		)
 	}
 
 	if (options?.fromFile) {
@@ -125,104 +115,17 @@ export const keyAddCommand = async (nameArg?: string, options?: Options) => {
 		}
 
 		const keyContent = await fs.readFile(options.fromFile, "utf-8")
-		const passphraseProtected = isPassphraseProtected(keyContent)
-
-		if (
-			passphraseProtected &&
-			process.env.DOTENC_PRIVATE_KEY_PASSPHRASE === undefined
-		) {
-			console.error(
-				`${chalk.red("Error:")} the provided key is passphrase-protected. Set ${chalk.gray("DOTENC_PRIVATE_KEY_PASSPHRASE")} to use it, or provide a passwordless key.`,
-			)
-			process.exit(1)
-		}
-
-		if (passphraseProtected) {
-			try {
-				const privateKey = await parsePrivateKeyInput(
-					keyContent,
-					passphraseProtected,
-				)
-				publicKey = crypto.createPublicKey(privateKey)
-			} catch {
-				console.error(
-					`${chalk.red("Error:")} failed to decrypt the provided key with ${chalk.gray("DOTENC_PRIVATE_KEY_PASSPHRASE")}. Please verify the passphrase.`,
-				)
-				process.exit(1)
-			}
-		} else {
-			try {
-				publicKey = crypto.createPublicKey(keyContent)
-			} catch {
-				try {
-					const privateKey = await parsePrivateKeyInput(
-						keyContent,
-						passphraseProtected,
-					)
-					publicKey = crypto.createPublicKey(privateKey)
-				} catch {
-					const parsed = parseOpenSSHPrivateKey(keyContent)
-					if (parsed) {
-						publicKey = crypto.createPublicKey(parsed)
-					} else {
-						console.error(
-							"Invalid key format. Please provide a valid PEM formatted public or private key.",
-						)
-						process.exit(1)
-					}
-				}
-			}
-		}
+		publicKey = await importKey(
+			keyContent,
+			"Invalid key format. Provide a supported SSH or PEM key.",
+		)
 	}
 
 	if (options?.fromString) {
-		const passphraseProtected = isPassphraseProtected(options.fromString)
-		if (
-			passphraseProtected &&
-			process.env.DOTENC_PRIVATE_KEY_PASSPHRASE === undefined
-		) {
-			console.error(
-				`${chalk.red("Error:")} the provided key is passphrase-protected. Set ${chalk.gray("DOTENC_PRIVATE_KEY_PASSPHRASE")} to use it, or provide a passwordless key.`,
-			)
-			process.exit(1)
-		}
-
-		if (passphraseProtected) {
-			try {
-				const privateKey = await parsePrivateKeyInput(
-					options.fromString,
-					passphraseProtected,
-				)
-				publicKey = crypto.createPublicKey(privateKey)
-			} catch {
-				console.error(
-					`${chalk.red("Error:")} failed to decrypt the provided key with ${chalk.gray("DOTENC_PRIVATE_KEY_PASSPHRASE")}. Please verify the passphrase.`,
-				)
-				process.exit(1)
-			}
-		} else {
-			try {
-				publicKey = crypto.createPublicKey(options.fromString)
-			} catch {
-				try {
-					const privateKey = await parsePrivateKeyInput(
-						options.fromString,
-						passphraseProtected,
-					)
-					publicKey = crypto.createPublicKey(privateKey)
-				} catch {
-					const parsed = parseOpenSSHPrivateKey(options.fromString)
-					if (parsed) {
-						publicKey = crypto.createPublicKey(parsed)
-					} else {
-						console.error(
-							"Invalid key format. Please provide a valid PEM formatted public or private key.",
-						)
-						process.exit(1)
-					}
-				}
-			}
-		}
+		publicKey = await importKey(
+			options.fromString,
+			"Invalid key format. Provide a supported SSH or PEM key.",
+		)
 	}
 
 	if (options?.fromPrivateKey) {
@@ -256,7 +159,7 @@ export const keyAddCommand = async (nameArg?: string, options?: Options) => {
 			{
 				options: [
 					{ label: "Choose or create an SSH key", value: "choose" },
-					{ label: "Paste a public key (PEM format)", value: "paste" },
+					{ label: "Paste a public key (OpenSSH or PEM)", value: "paste" },
 				],
 				nonInteractiveError:
 					"No key source was provided in non-interactive mode. Use --from-private-key, --from-ssh, --from-file, or --from-string instead.",
@@ -265,7 +168,7 @@ export const keyAddCommand = async (nameArg?: string, options?: Options) => {
 
 		if (mode === "paste") {
 			const publicKeyInput = await inputKeyPrompt(
-				"Please paste your public key (PEM format):",
+				"Please paste your public key (OpenSSH or PEM):",
 			)
 
 			if (!publicKeyInput) {
@@ -274,10 +177,12 @@ export const keyAddCommand = async (nameArg?: string, options?: Options) => {
 			}
 
 			try {
-				publicKey = crypto.createPublicKey(publicKeyInput)
+				publicKey =
+					openSshPublicInput(publicKeyInput) ??
+					crypto.createPublicKey(publicKeyInput)
 			} catch (error: unknown) {
 				console.error(
-					"Invalid public key format. Please provide a valid PEM formatted public key.",
+					"Invalid public key format. Please provide a supported OpenSSH or PEM public key.",
 				)
 				console.error(
 					`Details: ${error instanceof Error ? error.message : error}`,

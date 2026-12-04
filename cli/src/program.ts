@@ -358,7 +358,7 @@ key
 	.addOption(
 		new Option(
 			"--from-ssh <path>",
-			"add a public key derived from an SSH key file",
+			"import an SSH public key or derive it from a private key",
 		),
 	)
 	.addOption(
@@ -368,10 +368,13 @@ key
 		),
 	)
 	.addOption(
-		new Option("-f, --from-file <file>", "add the key from a PEM file"),
+		new Option("-f, --from-file <file>", "import an OpenSSH or PEM key file"),
 	)
 	.addOption(
-		new Option("-s, --from-string <string>", "add a public key from a string"),
+		new Option(
+			"-s, --from-string <string>",
+			"import an OpenSSH or PEM key from a string",
+		),
 	)
 	.description("add a public key to the project")
 	.action(keyAddCommand)

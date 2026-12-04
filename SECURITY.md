@@ -64,6 +64,11 @@ independent of the repository.
 
 ## Cryptographic Design
 
+`dotenc key add` accepts single-line OpenSSH public keys for Ed25519 and RSA
+(2048 bits or larger). It validates the key and stores the public component
+as SPKI PEM in `.dotenc/<name>.pub`. Importing a key leaves the recipient lists in
+existing encrypted environments unchanged.
+
 ### Envelope Encryption
 
 dotenc uses envelope encryption: each environment has a single randomly generated **data key**, and that data key is individually encrypted for each authorized user using their SSH public key.
