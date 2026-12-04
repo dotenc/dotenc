@@ -101,6 +101,7 @@ export type DoctorFindingId =
 	| "config.permissions"
 	| "config.invalid"
 	| "config.permissions-unverified"
+	| "repository.duplicate-environment-id"
 	| "repository.envelope-invalid"
 	| "repository.recipient-orphaned"
 	| "repository.recipient-stale-alias"
@@ -1702,11 +1703,19 @@ const inspectLegacyCandidates = async (
 				continue
 			}
 			if (destinationInspection.status !== "valid") continue
+			const destinationEnvironment = destinationInspection.environment
+			// Reidentifying a copy preserves its data key. Distinct v3 IDs rule out a rename.
+			if (
+				source.environment.version === 3 &&
+				destinationEnvironment.version === 3 &&
+				source.environment.id !== destinationEnvironment.id
+			)
+				continue
 			try {
 				if (
 					await environmentDataKeysEqual(
 						source.environment,
-						destinationInspection.environment,
+						destinationEnvironment,
 						context,
 					)
 				) {
@@ -2194,14 +2203,16 @@ const inspectHomeConfiguration = async (
 	}
 }
 
-const inspectAllEnvelopes = async (
+const inspectEnvelopes = async (
 	paths: Set<string>,
 	projectRoot: string,
 	publicKeys: ProjectPublicKey[],
 	publicKeyInventoryComplete: boolean,
 	state: ReportState,
 	envelopeCache: EnvelopeInspectionCache,
+	auditRecipients: boolean,
 ) => {
+	const pathsById = new Map<string, string[]>()
 	const aliasesByFingerprint = new Map<string, ProjectPublicKey[]>()
 	for (const key of publicKeys) {
 		const aliases = aliasesByFingerprint.get(key.fingerprint) ?? []
@@ -2238,6 +2249,13 @@ const inspectAllEnvelopes = async (
 			)
 			continue
 		}
+		if (inspection.environment.version === 3) {
+			const { id } = inspection.environment
+			const group = pathsById.get(id)
+			if (group) group.push(relative)
+			else pathsById.set(id, [relative])
+		}
+		if (!auditRecipients) continue
 		passed(
 			state,
 			"repository.envelope-valid",
@@ -2297,6 +2315,17 @@ const inspectAllEnvelopes = async (
 				{ paths: [relative] },
 			)
 		}
+	}
+	for (const duplicates of pathsById.values()) {
+		if (duplicates.length < 2) continue
+		finding(
+			state,
+			"repository.duplicate-environment-id",
+			"error",
+			"environment ID",
+			"These files share a v3 environment ID. Choose the original, then run dotenc env reidentify -- <name> from each independent copy’s directory.",
+			{ paths: duplicates },
+		)
 	}
 }
 
@@ -2718,15 +2747,16 @@ export const createDoctorReport = async (
 					recursive.incompletePaths,
 				)
 			}
-			await inspectAllEnvelopes(
-				environmentPaths,
-				projectRoot,
-				publicKeys,
-				publicKeyInventory.complete,
-				state,
-				envelopeCache,
-			)
 		}
+		await inspectEnvelopes(
+			environmentPaths,
+			projectRoot,
+			publicKeys,
+			publicKeyInventory.complete,
+			state,
+			envelopeCache,
+			options.all ?? false,
+		)
 		inspectInvalidEnvironmentNames(projectRoot, invalidEnvironmentPaths, state)
 
 		inspectGitIntegration(

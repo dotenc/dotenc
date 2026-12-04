@@ -5,15 +5,13 @@ import os from "node:os"
 import path from "node:path"
 import chalk from "chalk"
 import { createHash } from "../../helpers/createHash"
-import { decryptEnvironment } from "../../helpers/decryptEnvironment"
+import { loadDecryptedEnvironment } from "../../helpers/decryptEnvironment"
 import { encryptEnvironment } from "../../helpers/encryptEnvironment"
 import { getDefaultEditor } from "../../helpers/getDefaultEditor"
-import { getEnvironmentByName } from "../../helpers/getEnvironmentByName"
 import { secureEraseFile } from "../../helpers/secureEraseFile"
 import { splitCommand } from "../../helpers/splitCommand"
 import { validateEnvironmentName } from "../../helpers/validateEnvironmentName"
 import { chooseEnvironmentPrompt } from "../../prompts/chooseEnvironment"
-import type { Environment } from "../../schemas/environment"
 
 export const editCommand = async (
 	environmentNameArg: string,
@@ -42,23 +40,20 @@ export const editCommand = async (
 		process.exit(1)
 	}
 
-	let environment: Environment
-	let content: string
-	try {
-		environment = await getEnvironmentByName(environmentName, envDir)
-		content = await decryptEnvironment(environmentName)
-	} catch (error: unknown) {
+	const { environment, content } = await loadDecryptedEnvironment(
+		environmentName,
+	).catch((error: unknown) => {
 		console.error(
 			error instanceof Error
 				? error.message
 				: "Unknown error occurred while decrypting the environment.",
 		)
 		process.exit(1)
-	}
+	})
 
 	// Create header
 	const separator = "# ---\n"
-	content = `# Editing environment: ${environmentName}
+	const editorContent = `# Editing environment: ${environmentName}
 # This file is encrypted. Do not share it.
 # Any changes made here will be encrypted and saved back to the environment file.
 # The following public keys have access to this environment:
@@ -90,11 +85,11 @@ ${separator}${content}`
 	process.on("SIGTERM", onSignal)
 
 	try {
-		await fs.writeFile(tempFilePath, content, {
+		await fs.writeFile(tempFilePath, editorContent, {
 			encoding: "utf-8",
 			mode: 0o600,
 		})
-		const initialHash = createHash(content)
+		const initialHash = createHash(editorContent)
 		const editorCommand = await getDefaultEditor()
 		const [editorExecutable, ...editorArgs] = splitCommand(editorCommand)
 		if (!editorExecutable) {
@@ -133,7 +128,11 @@ ${separator}${content}`
 				newContent = newContent.slice(headerEndIndex).trim()
 			}
 
-			await encryptEnvironment(environmentName, newContent, { baseDir: envDir })
+			await encryptEnvironment(environmentName, newContent, {
+				baseDir: envDir,
+				sourceEnvironment: environment,
+				upgradeFormat: true,
+			})
 
 			console.log(
 				`\nEncrypted ${chalk.cyan(environmentName)} environment and saved it to ${chalk.gray(environmentFile)}.`,

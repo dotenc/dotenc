@@ -48,9 +48,10 @@ Notes:
   precise about guarantees, trade-offs, and the overall security model.
 - Clear owned data-key buffers in `finally` after encryption as well as decryption; validate success and failure paths without logging key bytes.
 - Keep `SECURITY.md` in sync with the implementation. Update it whenever you change cryptographic algorithms, key handling, file permissions, input validation, command execution, or the installation flow.
-- Encrypted environment names are cryptographic context, not just filenames.
-  Use `dotenc env rename <source> <destination>` for renames; never move an
-  `.env.*.enc` file directly or make `dotenc dev` mutate legacy profiles.
+- V3 binds the per-file UUIDv4 as AAD. Preserve it across saves and moves.
+  Use `env rename` for legacy files. A changed edit or legacy rename upgrades
+  them. Doctor reports duplicate IDs and `env reidentify` repairs the selected copy.
+  Keep `dotenc dev` read-only for legacy profiles.
 
 CLI packaging gotcha (important):
 
@@ -127,6 +128,7 @@ Coverage:
 - `README.md` — product purpose, security model, install methods, user workflows
 - `cli/README.md` — CLI-focused usage and distribution context
 - `SECURITY.md` — full cryptographic design, threat model, key material handling, and vulnerability reporting
+- [Environment format v3](docs/plans/environment-format-v3.md) covers ID-based AAD, filesystem renames, and legacy compatibility.
 - `docs/VSCODE.md` — extension behavior, prerequisites, and settings
 - `docs/plans/zed-extension.md` — Zed integration requirements and staged plan; native encrypted editing depends on public document/save APIs and a shared CLI revision/atomic-write contract. Task support alone is not native editing support.
 - The official operational skill is maintained separately in `dotenc/skills`; for dotenc development work, inspect and modify this repository directly instead of following consumer workflows from that skill.

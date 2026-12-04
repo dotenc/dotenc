@@ -5,8 +5,19 @@ description: "Rename environments and migrate profiles with dotenc, the Git-nati
 
 ## Renaming an environment
 
-Use `dotenc env rename <source> <destination>` to rename an environment.
-Never move an encrypted file directly: its name is cryptographic context.
+Move a v3 environment with your usual filesystem or Git tools. Its UUID is
+stored in the encrypted file’s header. The move preserves its bytes and requires
+no private key. Update commands and deployment configuration that select the old name.
+
+```bash
+git mv .env.staging.enc .env.preview.enc
+dotenc run -e preview node app.js
+```
+
+For a v2 file, use `dotenc env rename` while the file still has its original
+name. The command authenticates the old file and assigns a UUID once.
+Future renames work with either `mv` or `dotenc env rename`. If you already
+moved a v2 file, restore the old name before running the command.
 
 ```bash
 dotenc env rename alice personal.alice
@@ -30,12 +41,12 @@ validation, exclusive destination creation, or verification. Without
 only in the current directory. `--all-layers` does not scan unrelated sibling
 packages.
 
-This is a cryptographic rename, not a filesystem move. dotenc decrypts the
-source, emits a version 2 destination using `personal.alice` as AAD and a fresh
-ciphertext IV, and preserves the recipient entries exactly. Every destination
-inode is created inside a private same-parent quarantine, published without
-overwrite by a hard link, and parsed and decrypted under its new name. Its
-private recovery link remains until source cleanup is complete. Before deleting
+For a v1 or v2 source, dotenc verifies the original plaintext and writes a v3
+destination with a new ID and IV and the exact original recipient entries.
+For a v3 source, it copies and verifies the exact encrypted bytes without a
+private key. Each destination is created inside a private same-parent quarantine
+and published without overwrite. Its recovery link remains until source cleanup
+is complete. Before deleting
 any source inode, dotenc moves every source into a private same-parent
 quarantine, verifies its identity, content, and permissions, and re-verifies all
 destinations. Before removing each destination recovery link, dotenc proves the

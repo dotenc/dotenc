@@ -12,7 +12,11 @@ import {
 	decryptEnvironmentData,
 	reencryptEnvironmentData,
 } from "./decryptEnvironment"
-import { parseEnvironmentDocument } from "./parseEnvironmentDocument"
+import { newEnvironmentIdentity } from "./environmentFormat"
+import {
+	parseEnvironmentDocument,
+	serializeEnvironment,
+} from "./parseEnvironmentDocument"
 import { resolveProjectRoot } from "./resolveProjectRoot"
 import { validateEnvironmentName } from "./validateEnvironmentName"
 
@@ -37,7 +41,7 @@ type PreparedRenameLayer = {
 	sourceMode: number
 	targetDevice?: number
 	targetInode?: number
-	plaintext: string
+	plaintext?: string
 	targetEnvironment: Environment
 	targetBytes: Buffer
 	targetHash: string
@@ -53,7 +57,7 @@ export type RenameTargetVerification = {
 	targetPath: string
 	destinationName: string
 	expectedEnvironment: Environment
-	expectedPlaintext: string
+	expectedPlaintext?: string
 	expectedHash: string
 	expectedMode: number
 }
@@ -276,7 +280,7 @@ const verifyTargetDefault = async (
 		const targetSnapshot = parseSnapshot(snapshot, deps)
 		if (
 			targetSnapshot.hash !== verification.expectedHash ||
-			targetSnapshot.environment.version !== 2 ||
+			targetSnapshot.environment.version !== 3 ||
 			(deps.platform !== "win32" &&
 				targetSnapshot.mode !== verification.expectedMode) ||
 			!recipientsEqual(
@@ -289,6 +293,7 @@ const verifyTargetDefault = async (
 			)
 		}
 
+		if (verification.expectedPlaintext === undefined) return
 		const plaintext = await deps.decryptEnvironmentData(
 			verification.destinationName,
 			targetSnapshot.environment,
@@ -824,45 +829,49 @@ export const prepareEnvironmentRename = async (
 	try {
 		for (const sourcePath of sourcePaths) {
 			let sourceSnapshot: EnvironmentSnapshot
-			let sourceFileSnapshot: FileSnapshot | undefined
 			try {
-				sourceFileSnapshot = await readRegularFileSnapshot(sourcePath, deps)
+				const sourceFileSnapshot = await readRegularFileSnapshot(
+					sourcePath,
+					deps,
+				)
 				sourceSnapshot = parseSnapshot(sourceFileSnapshot, deps)
 			} catch {
 				throw new Error(
 					`Environment rename preflight rejected source: ${sourcePath}`,
 				)
-			} finally {
-				sourceFileSnapshot?.bytes.fill(0)
 			}
 
-			let plaintext: string
-			let encryptedContent: Buffer
-			try {
-				;({ encryptedContent, plaintext } = await deps.reencryptEnvironmentData(
-					options.sourceName,
-					options.destinationName,
-					sourceSnapshot.environment,
-					context,
-				))
-			} catch {
-				throw new Error(
-					`Environment rename preflight could not decrypt source with its current name: ${sourcePath}`,
-				)
+			let plaintext: string | undefined
+			let targetEnvironment = sourceSnapshot.environment
+			let targetBytes = sourceSnapshot.bytes
+			if (targetEnvironment.version !== 3) {
+				const identity = newEnvironmentIdentity()
+				try {
+					const migrated = await deps.reencryptEnvironmentData(
+						options.sourceName,
+						identity,
+						targetEnvironment,
+						context,
+					)
+					plaintext = migrated.plaintext
+					targetEnvironment = {
+						...identity,
+						keys: targetEnvironment.keys,
+						encryptedContent: migrated.encryptedContent.toString("base64"),
+					}
+					migrated.encryptedContent.fill(0)
+					targetBytes = Buffer.from(
+						serializeEnvironment(targetEnvironment),
+						"utf-8",
+					)
+				} catch {
+					throw new Error(
+						`Environment rename preflight could not decrypt source with its current name: ${sourcePath}`,
+					)
+				} finally {
+					sourceSnapshot.bytes.fill(0)
+				}
 			}
-
-			const targetEnvironment: Environment = {
-				version: 2,
-				keys: sourceSnapshot.environment.keys.map((recipient) => ({
-					...recipient,
-				})),
-				encryptedContent: encryptedContent.toString("base64"),
-			}
-			encryptedContent.fill(0)
-			const targetBytes = Buffer.from(
-				JSON.stringify(targetEnvironment, null, 2),
-				"utf-8",
-			)
 			prepared.push({
 				sourcePath,
 				targetPath: path.join(

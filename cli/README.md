@@ -15,6 +15,7 @@
 - 🚀 Secure command running with on-the-fly decryption
 - ✍️ Easy and secure environment variable editing
 - 🌍 Supports multiple and extensible environments
+- 📁 Rename v3 environments with `mv` or `git mv`
 - 👤 Personal encrypted environments per developer
 - 🔄 Automatic data key rotation on edits and access changes
 - 🔍 Readable local Git diffs and redacted pull-request reviews

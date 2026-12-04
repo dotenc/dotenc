@@ -111,13 +111,15 @@ export const encryptCommand = async (
 		const content = await readStdin()
 		if (options.json) {
 			await runWithoutConsoleNoise(async () => {
-				await encryptEnvironment(environmentName, content)
+				await encryptEnvironment(environmentName, content, {
+					upgradeFormat: true,
+				})
 			})
 			writeJson({ ok: true })
 			return
 		}
 
-		await encryptEnvironment(environmentName, content)
+		await encryptEnvironment(environmentName, content, { upgradeFormat: true })
 	} catch (error: unknown) {
 		const rawMessage =
 			error instanceof Error

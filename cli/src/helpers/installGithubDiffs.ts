@@ -16,9 +16,13 @@ import {
 	decryptEnvironmentData,
 } from "./decryptEnvironment"
 import { encryptDataKey } from "./encryptDataKey"
+import { environmentAad, writableEnvironmentFormat } from "./environmentFormat"
 import { getKeyFingerprint } from "./getKeyFingerprint"
 import { getPublicKeys, type PublicKeyEntry } from "./getPublicKeys"
-import { parseEnvironmentDocument } from "./parseEnvironmentDocument"
+import {
+	parseEnvironmentDocument,
+	serializeEnvironment,
+} from "./parseEnvironmentDocument"
 import { resolveProjectRoot } from "./resolveProjectRoot"
 import { validateKeyName } from "./validateKeyName"
 
@@ -794,21 +798,18 @@ const buildGrantedEnvironment = async (
 			name: generatedKey.name,
 		})
 
+		const format = writableEnvironmentFormat(selected.environment)
 		const encryptedContent = await encryptData(
 			dataKey,
 			selected.plaintext,
-			Buffer.from(selected.name, "utf-8"),
+			environmentAad(format, selected.name),
 		)
 		return Buffer.from(
-			JSON.stringify(
-				{
-					version: 2,
-					keys,
-					encryptedContent: encryptedContent.toString("base64"),
-				} satisfies Environment,
-				null,
-				2,
-			),
+			serializeEnvironment({
+				...format,
+				keys,
+				encryptedContent: encryptedContent.toString("base64"),
+			}),
 			"utf-8",
 		)
 	} finally {

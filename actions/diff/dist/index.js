@@ -10912,11 +10912,21 @@ var recipientSchema = object({
   encryptedDataKey: canonicalBase64(ENVIRONMENT_DIFF_LIMITS.maxEncryptedDataKeyBytes),
   algorithm: _enum(["rsa", "ed25519"])
 }).strict();
-var environmentSchema = object({
-  version: union([literal(1), literal(2)]).optional(),
+var contentFields = {
   keys: array(recipientSchema).min(1).max(ENVIRONMENT_DIFF_LIMITS.maxRecipientsPerEnvironment),
   encryptedContent: canonicalBase64(ENVIRONMENT_DIFF_LIMITS.maxFileBytes)
-}).strict().superRefine((environment, context) => {
+};
+var environmentSchema = union([
+  strictObject({
+    version: union([literal(1), literal(2)]).optional(),
+    ...contentFields
+  }),
+  strictObject({
+    version: literal(3),
+    id: string2().length(36).regex(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/),
+    ...contentFields
+  })
+]).superRefine((environment, context) => {
   const names = new Set;
   const fingerprints = new Set;
   for (const [index, recipient] of environment.keys.entries()) {
@@ -11118,7 +11128,7 @@ var decryptDataKey = (keyInfo, encryptedDataKey) => {
 };
 
 // cli/src/helpers/decryptEnvironment.ts
-var import_node_crypto10 = require("node:crypto");
+var import_node_crypto11 = require("node:crypto");
 
 // node_modules/chalk/source/vendor/ansi-styles/index.js
 var ANSI_BACKGROUND_OFFSET = 10;
@@ -11609,6 +11619,20 @@ var chalk = createChalk();
 var chalkStderr = createChalk({ level: stderrColor ? stderrColor.level : 0 });
 var source_default = chalk;
 
+// cli/src/helpers/environmentFormat.ts
+var import_node_crypto3 = require("node:crypto");
+var environmentAad = (format, name) => {
+  switch (format.version) {
+    case 3:
+      return Buffer.from(`dotenc:env:v3\x00${format.id}`, "ascii");
+    case 2:
+      return Buffer.from(name, "utf-8");
+    case 1:
+    case undefined:
+      return;
+  }
+};
+
 // cli/src/helpers/errors.ts
 var passphraseProtectedKeyError = (keys) => `${source_default.red("Error:")} dotenc could not use passphrase-protected SSH keys.
 
@@ -11811,18 +11835,18 @@ var getEnvironmentByName = async (name, dir) => {
 };
 
 // cli/src/helpers/getPrivateKeys.ts
-var import_node_crypto6 = __toESM(require("node:crypto"), 1);
+var import_node_crypto7 = __toESM(require("node:crypto"), 1);
 var import_node_fs2 = require("node:fs");
 var import_promises4 = __toESM(require("node:fs/promises"), 1);
 var import_node_os3 = __toESM(require("node:os"), 1);
 var import_node_path3 = __toESM(require("node:path"), 1);
 
 // cli/src/helpers/getKeyFingerprint.ts
-var import_node_crypto3 = __toESM(require("node:crypto"), 1);
+var import_node_crypto4 = __toESM(require("node:crypto"), 1);
 var getKeyFingerprint = (keyInput) => {
-  const publicKey = keyInput instanceof import_node_crypto3.default.KeyObject && keyInput.type === "public" ? keyInput : import_node_crypto3.default.createPublicKey(keyInput);
+  const publicKey = keyInput instanceof import_node_crypto4.default.KeyObject && keyInput.type === "public" ? keyInput : import_node_crypto4.default.createPublicKey(keyInput);
   const der = publicKey.export({ type: "spki", format: "der" });
-  const hash = import_node_crypto3.default.createHash("sha256").update(der).digest("hex");
+  const hash = import_node_crypto4.default.createHash("sha256").update(der).digest("hex");
   return hash;
 };
 
@@ -11872,7 +11896,7 @@ function isOpenSSHKeyEncrypted(content) {
 }
 
 // cli/src/helpers/parseOpenSSHKey.ts
-var import_node_crypto4 = __toESM(require("node:crypto"), 1);
+var import_node_crypto5 = __toESM(require("node:crypto"), 1);
 function parseOpenSSHPrivateKey(content) {
   const base64 = extractOpenSshBase64(content);
   if (!base64)
@@ -11987,7 +12011,7 @@ function parseEd25519(priv, offset) {
   ]);
   const der = Buffer.concat([pkcs8Prefix, seed]);
   try {
-    return import_node_crypto4.default.createPrivateKey({ key: der, format: "der", type: "pkcs8" });
+    return import_node_crypto5.default.createPrivateKey({ key: der, format: "der", type: "pkcs8" });
   } catch {
     return null;
   } finally {
@@ -12035,7 +12059,7 @@ function parseRSA(priv, offset) {
     qi: bufToBase64Url(iqmp.value)
   };
   try {
-    return import_node_crypto4.default.createPrivateKey({ key: jwk, format: "jwk" });
+    return import_node_crypto5.default.createPrivateKey({ key: jwk, format: "jwk" });
   } catch {
     return null;
   }
@@ -12106,7 +12130,7 @@ function bigIntToBase64Url(n) {
 
 // cli/src/helpers/parsePassphraseProtectedPrivateKey.ts
 var import_node_child_process = require("node:child_process");
-var import_node_crypto5 = __toESM(require("node:crypto"), 1);
+var import_node_crypto6 = __toESM(require("node:crypto"), 1);
 var import_promises3 = __toESM(require("node:fs/promises"), 1);
 var import_node_os2 = __toESM(require("node:os"), 1);
 var import_node_path2 = __toESM(require("node:path"), 1);
@@ -12138,7 +12162,7 @@ var secureEraseFile = async (filePath) => {
 
 // cli/src/helpers/parsePassphraseProtectedPrivateKey.ts
 var defaultParsePassphraseProtectedPrivateKeyDeps = {
-  createPrivateKey: import_node_crypto5.default.createPrivateKey,
+  createPrivateKey: import_node_crypto6.default.createPrivateKey,
   parseOpenSSHPrivateKey,
   mkdtemp: import_promises3.default.mkdtemp,
   chmod: import_promises3.default.chmod,
@@ -12222,7 +12246,7 @@ var SSH_KEY_FILES = ["id_ed25519", "id_rsa", "id_ecdsa", "id_dsa"];
 var DOTENC_PRIVATE_KEY_BASE64_ENV = "DOTENC_PRIVATE_KEY_BASE64";
 var DOTENC_PRIVATE_KEY_ENV = "DOTENC_PRIVATE_KEY";
 function extractEd25519RawKeys(privateKey) {
-  const publicKey = import_node_crypto6.default.createPublicKey(privateKey);
+  const publicKey = import_node_crypto7.default.createPublicKey(privateKey);
   const pubDer = publicKey.export({ type: "spki", format: "der" });
   const rawPublicKey = Buffer.from(pubDer.subarray(pubDer.length - 32));
   return { rawPublicKey };
@@ -12237,7 +12261,7 @@ function detectAlgorithm(privateKey) {
 }
 function tryParsePrivateKey(keyContent) {
   try {
-    return import_node_crypto6.default.createPrivateKey(keyContent);
+    return import_node_crypto7.default.createPrivateKey(keyContent);
   } catch {
     return parseOpenSSHPrivateKey(keyContent);
   }
@@ -12685,9 +12709,9 @@ var getPrivateKeys = async (options = {}) => {
 
 // cli/src/helpers/onePasswordKeyProvider.ts
 var import_node_child_process2 = require("node:child_process");
-var import_node_crypto9 = __toESM(require("node:crypto"), 1);
+var import_node_crypto10 = __toESM(require("node:crypto"), 1);
 // cli/src/helpers/onePasswordLocatorCache.ts
-var import_node_crypto7 = require("node:crypto");
+var import_node_crypto8 = require("node:crypto");
 var import_node_fs3 = require("node:fs");
 var import_promises5 = __toESM(require("node:fs/promises"), 1);
 var import_node_os4 = __toESM(require("node:os"), 1);
@@ -12720,7 +12744,7 @@ function getOnePasswordLocatorCacheDirectory(deps = {}) {
   return import_node_path4.default.join(homedir(), ".cache", "dotenc");
 }
 function cacheEntryPath(fingerprint, cacheDirectory) {
-  const cacheKey = import_node_crypto7.createHash("sha256").update(fingerprint).digest("hex");
+  const cacheKey = import_node_crypto8.createHash("sha256").update(fingerprint).digest("hex");
   return import_node_path4.default.join(cacheDirectory, "onepassword-locators-v1", `${cacheKey}.json`);
 }
 async function probeOnePasswordLocator(fingerprint, options = {}) {
@@ -12785,7 +12809,7 @@ async function writeOnePasswordLocator(fingerprint, locator, options = {}) {
   const cacheDirectory = options.cacheDirectory ?? getOnePasswordLocatorCacheDirectory();
   const filePath = cacheEntryPath(fingerprint, cacheDirectory);
   const directory = import_node_path4.default.dirname(filePath);
-  const temporaryPath = import_node_path4.default.join(directory, `.${import_node_path4.default.basename(filePath)}.${process.pid}-${import_node_crypto7.randomUUID()}.tmp`);
+  const temporaryPath = import_node_path4.default.join(directory, `.${import_node_path4.default.basename(filePath)}.${process.pid}-${import_node_crypto8.randomUUID()}.tmp`);
   try {
     await import_promises5.default.mkdir(cacheDirectory, { recursive: true, mode: 448 });
     await import_promises5.default.chmod(cacheDirectory, 448);
@@ -12811,7 +12835,7 @@ async function removeOnePasswordLocator(fingerprint, options = {}) {
 }
 
 // cli/src/helpers/parseOpenSSHPublicKey.ts
-var import_node_crypto8 = __toESM(require("node:crypto"), 1);
+var import_node_crypto9 = __toESM(require("node:crypto"), 1);
 function readBytes2(buffer, offset) {
   if (offset + 4 > buffer.length)
     return null;
@@ -12850,7 +12874,7 @@ function parseEd255192(buffer, offset) {
   const spkiPrefix = Buffer.from("302a300506032b6570032100", "hex");
   const der = Buffer.concat([spkiPrefix, rawPublicKey.value]);
   try {
-    return import_node_crypto8.default.createPublicKey({ key: der, format: "der", type: "spki" });
+    return import_node_crypto9.default.createPublicKey({ key: der, format: "der", type: "spki" });
   } catch {
     return null;
   } finally {
@@ -12873,7 +12897,7 @@ function parseRsa(buffer, offset) {
   if (e.length === n.length && e.compare(n) >= 0)
     return null;
   try {
-    return import_node_crypto8.default.createPublicKey({
+    return import_node_crypto9.default.createPublicKey({
       key: {
         kty: "RSA",
         e: e.toString("base64url"),
@@ -13096,7 +13120,7 @@ function detectAlgorithm2(key) {
 function parsePrivateKey(buffer) {
   try {
     try {
-      return import_node_crypto9.default.createPrivateKey(buffer);
+      return import_node_crypto10.default.createPrivateKey(buffer);
     } catch {
       return parseOpenSSHPrivateKey(buffer);
     }
@@ -13115,7 +13139,7 @@ function privateKeyEntry(name, privateKey) {
     algorithm
   };
   if (algorithm === "ed25519") {
-    const publicDer = import_node_crypto9.default.createPublicKey(privateKey).export({ type: "spki", format: "der" });
+    const publicDer = import_node_crypto10.default.createPublicKey(privateKey).export({ type: "spki", format: "der" });
     entry.rawPublicKey = Buffer.from(publicDer.subarray(publicDer.length - 32));
     publicDer.fill(0);
   }
@@ -13706,7 +13730,7 @@ var environmentDataKeysEqual = async (base, head, deps = defaultDecryptEnvironme
       ...deps,
       ...keyContext
     });
-    return import_node_crypto10.timingSafeEqual(baseDataKey, headDataKey);
+    return import_node_crypto11.timingSafeEqual(baseDataKey, headDataKey);
   } finally {
     baseDataKey?.fill(0);
     headDataKey?.fill(0);
@@ -13715,9 +13739,8 @@ var environmentDataKeysEqual = async (base, head, deps = defaultDecryptEnvironme
 };
 var decryptEnvironmentData = async (environmentName, environment, deps = defaultDecryptEnvironmentDataDeps) => {
   const dataKey = await unwrapEnvironmentDataKey(environment, deps);
-  const aad = (environment.version ?? 1) >= 2 ? Buffer.from(environmentName, "utf-8") : undefined;
   try {
-    return await deps.decryptData(dataKey, Buffer.from(environment.encryptedContent, "base64"), aad);
+    return await deps.decryptData(dataKey, Buffer.from(environment.encryptedContent, "base64"), environmentAad(environment, environmentName));
   } finally {
     dataKey.fill(0);
   }
@@ -14029,7 +14052,7 @@ var parseEnvironment = (content) => {
     };
   }
   const access = jsonScan.recipientMetadataAmbiguous ? { status: "invalid" } : parseRecipientMetadata(raw);
-  if (jsonScan.hasDuplicates || !isPlainRecord(raw) || !hasExactKeys(raw, ["keys", "encryptedContent"], ["version"]) || raw.version !== undefined && raw.version !== 1 && raw.version !== 2 || !hasValidRecipientWrapping(raw) || !isCanonicalBase64(raw.encryptedContent, ENVIRONMENT_DIFF_LIMITS.maxFileBytes) || access.status === "invalid") {
+  if (jsonScan.hasDuplicates || !isPlainRecord(raw) || !hasValidRecipientWrapping(raw) || !isCanonicalBase64(raw.encryptedContent, ENVIRONMENT_DIFF_LIMITS.maxFileBytes) || access.status === "invalid") {
     return { access, environment: { status: "invalid" } };
   }
   const parsed = environmentSchema.safeParse(raw);
@@ -14304,7 +14327,10 @@ var createEnvironmentDiffReport = async (input, options = {}) => {
       ]);
       const variables = createVariableDiff(baseVariables, headVariables);
       const access = createAccessDiff(baseParsed, headParsed);
-      if (status === "modified" && variables.status === "available" && access.status === "available" && !hasVariableChanges(variables) && !hasAccessChanges(access)) {
+      const base = baseParsed?.environment;
+      const head = headParsed?.environment;
+      const identityChanged = base?.status === "valid" && head?.status === "valid" && (base.value.version === 3 || head.value.version === 3) && (base.value.version === 3 ? base.value.id : undefined) !== (head.value.version === 3 ? head.value.id : undefined);
+      if (status === "modified" && !identityChanged && variables.status === "available" && access.status === "available" && !hasVariableChanges(variables) && !hasAccessChanges(access)) {
         const verifiedDataKeyOnlyChange = await isVerifiedDataKeyOnlyChange(baseParsed, headParsed, baseVariables, headVariables, dataKeysEqual);
         if (!verifiedDataKeyOnlyChange)
           continue;
@@ -14312,6 +14338,7 @@ var createEnvironmentDiffReport = async (input, options = {}) => {
       environments.push({
         path: filePath,
         name: environmentName,
+        ...identityChanged && { identityChanged: true },
         status,
         variables,
         access
@@ -14487,7 +14514,7 @@ var readPullRequestEvent = async (eventPath, limits = ACTION_LIMITS) => {
 
 // actions/diff/src/github.ts
 var import_node_buffer3 = require("node:buffer");
-var import_node_crypto11 = require("node:crypto");
+var import_node_crypto12 = require("node:crypto");
 var API_VERSION = "2022-11-28";
 var environmentPathPattern = /^\.env\..+\.enc$/;
 var isEnvironmentPath = (filePath) => {
@@ -14522,7 +14549,7 @@ var decodeBase64 = (value) => {
   return decoded;
 };
 var verifyGitBlob = (expectedSha, content) => {
-  const actualSha = import_node_crypto11.createHash("sha1").update(`blob ${content.byteLength}\x00`, "utf8").update(content).digest("hex");
+  const actualSha = import_node_crypto12.createHash("sha1").update(`blob ${content.byteLength}\x00`, "utf8").update(content).digest("hex");
   if (actualSha !== expectedSha.toLowerCase()) {
     throw new SafeActionError("blob_identity_mismatch");
   }
@@ -14983,7 +15010,7 @@ var canonicalAccessDiff = (value) => {
   return { status: "available", grants, revocations, renames };
 };
 var canonicalEnvironment = (value) => {
-  if (!isRecord(value) || !hasExactKeys2(value, ["path", "name", "status", "variables", "access"]) || !boundedText2(value.path, ENVIRONMENT_DIFF_LIMITS.maxPathBytes) || !boundedText2(value.name, ENVIRONMENT_DIFF_LIMITS.maxEnvironmentNameBytes) || value.status !== "added" && value.status !== "deleted" && value.status !== "modified" || value.path.startsWith("/") || value.path.includes("\\") || value.path.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
+  if (!isRecord(value) || !hasExactKeys2(value, ["path", "name", "status", "variables", "access"], ["identityChanged"]) || Object.hasOwn(value, "identityChanged") && (value.identityChanged !== true || value.status !== "modified") || !boundedText2(value.path, ENVIRONMENT_DIFF_LIMITS.maxPathBytes) || !boundedText2(value.name, ENVIRONMENT_DIFF_LIMITS.maxEnvironmentNameBytes) || value.status !== "added" && value.status !== "deleted" && value.status !== "modified" || value.path.startsWith("/") || value.path.includes("\\") || value.path.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
     throw new SafeActionError("invalid_diff_report");
   }
   const filename = value.path.slice(value.path.lastIndexOf("/") + 1);
@@ -14995,6 +15022,7 @@ var canonicalEnvironment = (value) => {
     path: neutralizeFormatControls(value.path),
     name: neutralizeFormatControls(value.name),
     status: value.status,
+    ...value.identityChanged === true && { identityChanged: true },
     variables: canonicalVariableDiff(value.variables),
     access: canonicalAccessDiff(value.access)
   };
@@ -15056,7 +15084,7 @@ var environmentStatus = (status) => {
     return "Environment deleted";
   return "Environment modified";
 };
-var isDataKeyRotation = (environment) => environment.status === "modified" && environment.variables.status === "available" && environment.variables.added.length === 0 && environment.variables.changed.length === 0 && environment.variables.removed.length === 0 && environment.access.status === "available" && environment.access.grants.length === 0 && environment.access.revocations.length === 0 && environment.access.renames.length === 0;
+var isDataKeyRotation = (environment) => environment.status === "modified" && !environment.identityChanged && environment.variables.status === "available" && environment.variables.added.length === 0 && environment.variables.changed.length === 0 && environment.variables.removed.length === 0 && environment.access.status === "available" && environment.access.grants.length === 0 && environment.access.revocations.length === 0 && environment.access.renames.length === 0;
 var reasonMessage = (reason) => reason?.message || "The semantic changes could not be verified.";
 var changeLines = (items, symbol) => items.map((item) => `${symbol} ${item}`);
 var addDiffBlock = (builder, lines) => {
@@ -15079,6 +15107,8 @@ var addEnvironment = (builder, environment) => {
     return false;
   if (isDataKeyRotation(environment))
     return true;
+  if (environment.identityChanged && !builder.add("Environment ID changed."))
+    return false;
   if (!builder.add("#### Variables"))
     return false;
   if (!builder.add())

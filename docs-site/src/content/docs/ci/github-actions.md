@@ -77,7 +77,7 @@ comment. Cleanup failure is an integrity error and fails the check even when
 run.
 
 When decrypted plaintext is byte-identical valid UTF-8 and the effective
-environment format version and recipient metadata are unchanged, the action
+environment format version, v3 ID, and recipient metadata are unchanged, the action
 unwraps and compares the dedicated diff recipient's base and head data-key
 copies. Equal keys make ciphertext and encrypted-wrapper churn a silent no-op.
 Different keys produce one compact `Data key rotated` entry only when every

@@ -115,6 +115,7 @@ describe("rotateCommand (single)", () => {
 
 		expect(encryptEnvironment).toHaveBeenCalledWith("production", "A=1", {
 			baseDir: ROOT,
+			sourceEnvironment: decryptEnvironmentData.mock.calls[0]?.[1],
 		})
 		logSpy.mockRestore()
 		cwdSpy.mockRestore()

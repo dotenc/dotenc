@@ -114,6 +114,16 @@ payloads, wrapped keys, private-key material/paths, or raw provider exceptions.
   sources from Git before removing the destinations.
 - Access mismatch: suggest the appropriate grant workflow without applying it.
 
+### Duplicate environment identities
+
+Group valid v3 envelopes with the same ID within the selected scope. Report
+`repository.duplicate-environment-id` as an error with every conflicting
+project-relative path. A recursive `--all` scan includes siblings. A file copy
+duplicates the ID even when both filenames are valid and distinct. Keep
+diagnosis read-only. The user chooses the original and runs
+`dotenc env reidentify -- <name>` from each independent copy’s directory.
+The command authenticates the old ID and preserves plaintext and recipients.
+
 ## Repair Boundary
 
 The 0.14.0 release is read-only and has no `--fix`.

@@ -1,18 +1,22 @@
 import { existsSync } from "node:fs"
-import fs from "node:fs/promises"
 import path from "node:path"
 import chalk from "chalk"
 import type { Environment } from "../schemas/environment"
 import { createDataKey, encryptData } from "./crypto"
 import { encryptDataKey } from "./encryptDataKey"
+import { environmentAad, writableEnvironmentFormat } from "./environmentFormat"
 import { getEnvironmentByName } from "./getEnvironmentByName"
 import { getPublicKeys } from "./getPublicKeys"
+import { serializeEnvironment } from "./parseEnvironmentDocument"
+import { replaceEnvironmentFile } from "./replaceEnvironmentFile"
 import { resolveProjectRoot } from "./resolveProjectRoot"
 
 type Options = {
 	grantPublicKeys?: string[]
 	revokePublicKeys?: string[]
 	revokePublicKeyFingerprints?: string[]
+	upgradeFormat?: boolean
+	sourceEnvironment?: Environment
 	baseDir?: string
 }
 
@@ -37,7 +41,8 @@ export const encryptEnvironment = async (
 		)
 	}
 
-	const environmentJson = await getEnvironmentByName(name, baseDir)
+	const environmentJson =
+		options?.sourceEnvironment ?? (await getEnvironmentByName(name, baseDir))
 
 	const removedKeys = environmentJson.keys.filter(
 		(key) =>
@@ -146,18 +151,22 @@ export const encryptEnvironment = async (
 			)
 		}
 
-		const aad = Buffer.from(name, "utf-8")
+		const format = writableEnvironmentFormat(
+			environmentJson,
+			options?.upgradeFormat,
+		)
+		const aad = environmentAad(format, name)
 		const encryptedContent = await encryptData(dataKey, newContent, aad)
 		const newEnvironmentJson: Environment = {
-			version: 2,
+			...format,
 			keys,
 			encryptedContent: encryptedContent.toString("base64"),
 		}
 
-		await fs.writeFile(
+		await replaceEnvironmentFile(
 			path.join(baseDir, `.env.${name}.enc`),
-			JSON.stringify(newEnvironmentJson, null, 2),
-			"utf-8",
+			serializeEnvironment(newEnvironmentJson),
+			environmentJson,
 		)
 	} finally {
 		dataKey.fill(0)

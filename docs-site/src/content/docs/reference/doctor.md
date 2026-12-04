@@ -64,3 +64,21 @@ to guess. A fresh `dotenc env create personal.<profile>` suggestion appears
 only when complete, non-shallow local history finds no recoverable revision,
 and the message states that the new environment starts empty and cannot
 recover old values. Doctor never fetches history to change that conclusion.
+
+## Copied environments with the same ID
+
+Copying a v3 file also copies its environment ID. Doctor reports
+`repository.duplicate-environment-id` with the paths that share an ID.
+Use `dotenc doctor --all` to include copies in sibling directories.
+
+Choose which file should keep the original ID. In the directory of each copy
+that should be independent, assign it a new ID and rerun doctor. For example,
+if `.env.preview.enc` was copied from `.env.staging.enc` in the same directory:
+
+```bash
+dotenc env reidentify -- preview
+dotenc doctor --all
+```
+
+The repair needs an authorized key. It preserves the copy’s contents and
+recipients and leaves the original file alone.

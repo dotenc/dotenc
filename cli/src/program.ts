@@ -26,6 +26,7 @@ import { envDeleteCommand } from "./commands/env/delete"
 import { editCommand } from "./commands/env/edit"
 import { encryptCommand } from "./commands/env/encrypt"
 import { envListCommand } from "./commands/env/list"
+import { reidentifyCommand } from "./commands/env/reidentify"
 import { envRenameCommand } from "./commands/env/rename"
 import { rotateCommand } from "./commands/env/rotate"
 
@@ -128,6 +129,14 @@ env
 	.action((env, options) =>
 		rotateCommand(env, options.all ?? false, options.yes ?? false),
 	)
+
+env
+	.command("reidentify")
+	.argument("<environment>", "the copy to assign a new ID")
+	.description(
+		"assign a fresh UUID to a v3 environment while preserving its contents and recipients",
+	)
+	.action(reidentifyCommand)
 
 env
 	.command("rename")

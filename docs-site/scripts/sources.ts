@@ -37,6 +37,7 @@ export const commands = [
 	["env", "edit"],
 	["env", "list"],
 	["env", "rename"],
+	["env", "reidentify"],
 	["env", "rotate"],
 	["env", "delete"],
 	["env", "encrypt"],

@@ -3,6 +3,7 @@ import chalk from "chalk"
 import type { Environment } from "../schemas/environment"
 import { decryptData, encryptData } from "./crypto"
 import { decryptDataKey } from "./decryptDataKey"
+import { environmentAad } from "./environmentFormat"
 import { passphraseProtectedKeyError } from "./errors"
 import { getEnvironmentByName } from "./getEnvironmentByName"
 import { getPrivateKeys, type PrivateKeyEntry } from "./getPrivateKeys"
@@ -494,32 +495,24 @@ type ReencryptEnvironmentDataDeps = DecryptEnvironmentDataDeps & {
 	encryptData?: typeof encryptData
 }
 
-/**
- * Rebind an envelope's plaintext to a new logical name without changing its
- * data key. The unwrapped key is never exposed to the caller and is cleared
- * before this function returns.
- */
+/** Authenticate the source and bind its content to a new v3 identity, preserving every recipient wrapper. */
 export const reencryptEnvironmentData = async (
 	sourceName: string,
-	destinationName: string,
+	destination: { version: 3; id: string },
 	environment: Environment,
 	deps: ReencryptEnvironmentDataDeps = defaultDecryptEnvironmentDataDeps,
 ): Promise<{ encryptedContent: Buffer; plaintext: string }> => {
 	const dataKey = await unwrapEnvironmentDataKey(environment, deps)
-	const sourceAad =
-		(environment.version ?? 1) >= 2
-			? Buffer.from(sourceName, "utf-8")
-			: undefined
 	try {
 		const plaintext = await deps.decryptData(
 			dataKey,
 			Buffer.from(environment.encryptedContent, "base64"),
-			sourceAad,
+			environmentAad(environment, sourceName),
 		)
 		const encryptedContent = await (deps.encryptData ?? encryptData)(
 			dataKey,
 			plaintext,
-			Buffer.from(destinationName, "utf-8"),
+			environmentAad(destination, sourceName),
 		)
 		return { encryptedContent, plaintext }
 	} finally {
@@ -560,16 +553,11 @@ export const decryptEnvironmentData = async (
 ): Promise<string> => {
 	const dataKey = await unwrapEnvironmentDataKey(environment, deps)
 
-	const aad =
-		(environment.version ?? 1) >= 2
-			? Buffer.from(environmentName, "utf-8")
-			: undefined
-
 	try {
 		return await deps.decryptData(
 			dataKey,
 			Buffer.from(environment.encryptedContent, "base64"),
-			aad,
+			environmentAad(environment, environmentName),
 		)
 	} finally {
 		dataKey.fill(0)
@@ -590,11 +578,16 @@ const defaultDecryptEnvironmentDeps: DecryptEnvironmentDeps = {
 export const decryptEnvironment = async (
 	name: string,
 	deps: DecryptEnvironmentDeps = defaultDecryptEnvironmentDeps,
+) => (await loadDecryptedEnvironment(name, deps)).content
+
+export const loadDecryptedEnvironment = async (
+	name: string,
+	deps: DecryptEnvironmentDeps = defaultDecryptEnvironmentDeps,
 ) => {
 	const environmentJson = await deps.getEnvironmentByName(name)
-
 	try {
-		return await decryptEnvironmentData(name, environmentJson, deps)
+		const content = await decryptEnvironmentData(name, environmentJson, deps)
+		return { environment: environmentJson, content }
 	} catch (error) {
 		if (error instanceof EnvironmentAccessDeniedError) {
 			const availablePrivateKeys =

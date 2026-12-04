@@ -126,6 +126,7 @@ describe("env encrypt command", () => {
 		expect(encryptEnvironment).toHaveBeenCalledWith(
 			"development",
 			"API_KEY=abc123",
+			{ upgradeFormat: true },
 		)
 		expect(errSpy).not.toHaveBeenCalled()
 		expect(writeSpy).not.toHaveBeenCalled()

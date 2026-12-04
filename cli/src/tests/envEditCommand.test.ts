@@ -6,9 +6,11 @@ import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { editCommand } from "../commands/env/edit"
+import { reidentifyCommand } from "../commands/env/reidentify"
 import { createDataKey, encryptData } from "../helpers/crypto"
 import { decryptEnvironment } from "../helpers/decryptEnvironment"
 import { encryptDataKey } from "../helpers/encryptDataKey"
+import { encryptEnvironment } from "../helpers/encryptEnvironment"
 import { getEnvironmentByName } from "../helpers/getEnvironmentByName"
 import { getKeyFingerprint } from "../helpers/getKeyFingerprint"
 
@@ -87,9 +89,15 @@ describe("editCommand", () => {
 			},
 			dataKey,
 		)
-		const encryptedContent = await encryptData(dataKey, "ORIGINAL=1\n")
+		const encryptedContent = await encryptData(
+			dataKey,
+			"ORIGINAL=1\n",
+			Buffer.from("test"),
+		)
+		dataKey.fill(0)
 
 		const envPayload = {
+			version: 2,
 			keys: [
 				{
 					name: "alice",
@@ -156,6 +164,7 @@ describe("editCommand", () => {
 		await editCommand("test")
 
 		const updated = await getEnvironmentByName("test")
+		expect(updated.version).toBe(3)
 		expect(updated.keys).toHaveLength(1)
 		const decrypted = await decryptEnvironment("test")
 		expect(decrypted).toBe("UPDATED=1")
@@ -164,7 +173,81 @@ describe("editCommand", () => {
 			path.join(workspace, ".env.test.enc"),
 			"utf-8",
 		)
-		expect(tmpRaw).toContain('"encryptedContent"')
+		const moved = path.join(workspace, ".env.moved.enc")
+		await fs.rename(path.join(workspace, ".env.test.enc"), moved)
+		expect(await fs.readFile(moved, "utf-8")).toBe(tmpRaw)
+		expect(await decryptEnvironment("moved")).toBe("UPDATED=1")
+		await fs.writeFile(editorScriptPath, '#!/bin/sh\necho "NEXT=2" >> "$1"\n', {
+			mode: 0o700,
+		})
+		process.env.EDITOR = editorScriptPath
+		await editCommand("moved")
+		expect(JSON.parse(await fs.readFile(moved, "utf8")).id).toBe(
+			JSON.parse(tmpRaw).id,
+		)
+	})
+	test("reidentifies only the selected copy, preserving plaintext and recipient wrappers", async () => {
+		await expect(reidentifyCommand("../bad")).rejects.toThrow(
+			"Invalid environment name",
+		)
+		await expect(reidentifyCommand("test")).rejects.toThrow("Only v3")
+		await editCommand("test")
+		const original = path.join(workspace, ".env.test.enc")
+		const copy = path.join(workspace, ".env.copy.enc")
+		const before = await fs.readFile(original)
+		await fs.copyFile(original, copy)
+		await reidentifyCommand("copy")
+		expect(await fs.readFile(original)).toEqual(before)
+		const after = await getEnvironmentByName("copy")
+		expect(after.version).toBe(3)
+		if (after.version !== 3) throw new Error("Expected v3")
+		expect(after.id).not.toBe(JSON.parse(before.toString()).id)
+		expect(after.keys).toEqual(JSON.parse(before.toString()).keys)
+		expect(await decryptEnvironment("copy")).toBe("UPDATED=1")
+		const invalid = JSON.stringify({ ...after, id: crypto.randomUUID() })
+		await fs.writeFile(copy, invalid)
+		await expect(reidentifyCommand("copy")).rejects.toThrow()
+		expect(await fs.readFile(copy, "utf8")).toBe(invalid)
+	})
+
+	test("rejects an edit when another writer has the lock and preserves the source", async () => {
+		const target = path.join(workspace, ".env.test.enc")
+		const before = await fs.readFile(target)
+		const stage = path.join(
+			workspace,
+			`.dotenc-save-${crypto.createHash("sha256").update(path.basename(target)).digest("hex")}.lock`,
+		)
+		await fs.writeFile(stage, "occupied")
+		await editCommand("test")
+		expect(process.exitCode).toBe(1)
+		expect(await fs.readFile(target)).toEqual(before)
+		expect(await fs.readFile(stage, "utf8")).toBe("occupied")
+	})
+
+	test("a stale edit cannot overwrite a concurrently migrated environment", async () => {
+		const source = await getEnvironmentByName("test")
+		await editCommand("test")
+		const file = path.join(workspace, ".env.test.enc")
+		const migrated = await fs.readFile(file)
+		await expect(
+			encryptEnvironment("test", "STALE=1", {
+				baseDir: workspace,
+				sourceEnvironment: source,
+				upgradeFormat: true,
+			}),
+		).rejects.toThrow("changed during the operation")
+		expect(await fs.readFile(file)).toEqual(migrated)
+		expect(
+			(await fs.readdir(workspace)).filter((name) => name.endsWith(".lock")),
+		).toEqual([])
+	})
+
+	test("leaves v2 byte-identical when the editor closes without changes", async () => {
+		const target = path.join(workspace, ".env.test.enc")
+		const before = await fs.readFile(target)
+		process.env.EDITOR = "true"
+		await editCommand("test")
+		expect(await fs.readFile(target)).toEqual(before)
 	})
 	test.each([
 		"nonzero exit",

@@ -113,3 +113,10 @@ export const parseEnvironmentDocument = (source: string): Environment => {
 
 	return environmentSchema.parse(JSON.parse(source))
 }
+
+/** Writers must produce a document the bounded reader can reopen. */
+export const serializeEnvironment = (environment: Environment): string => {
+	const content = JSON.stringify(environment, null, 2)
+	parseEnvironmentDocument(content)
+	return content
+}

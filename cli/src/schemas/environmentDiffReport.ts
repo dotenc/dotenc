@@ -78,12 +78,13 @@ export type AccessDiff = {
 
 /**
  * A modified environment whose available variable/access change arrays are all
- * empty is reserved for a cryptographically verified data-key-only rotation.
+ * empty and no identity change is reserved for a cryptographically verified data-key-only rotation.
  */
 export type EnvironmentDiff = {
 	path: string
 	name: string
 	status: "added" | "deleted" | "modified"
+	identityChanged?: true
 	variables: VariableDiff
 	access: AccessDiff
 }

@@ -66,6 +66,7 @@ describe("createCommand safety", () => {
 
 		const parsed = JSON.parse(readFileSync(envPath, "utf-8")) as {
 			version: number
+			id: string
 			keys: {
 				name: string
 				encryptedDataKey: string
@@ -73,7 +74,10 @@ describe("createCommand safety", () => {
 			}[]
 			encryptedContent: string
 		}
-		expect(parsed.version).toBe(2)
+		expect(parsed.version).toBe(3)
+		expect(parsed.id).toMatch(
+			/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+		)
 		expect(parsed.keys.length).toBe(1)
 		expect(parsed.keys[0].name).toBe("alice")
 		const dataKey = decryptDataKey(
@@ -84,14 +88,14 @@ describe("createCommand safety", () => {
 			decryptData(
 				dataKey,
 				Buffer.from(parsed.encryptedContent, "base64"),
-				Buffer.from("staging", "utf-8"),
+				Buffer.from(`dotenc:env:v3\0${parsed.id}`, "ascii"),
 			),
 		).resolves.toBe("# staging environment\n")
 		await expect(
 			decryptData(
 				dataKey,
 				Buffer.from(parsed.encryptedContent, "base64"),
-				Buffer.from("production", "utf-8"),
+				Buffer.from(`dotenc:env:v3\0${crypto.randomUUID()}`, "ascii"),
 			),
 		).rejects.toThrow()
 		dataKey.fill(0)

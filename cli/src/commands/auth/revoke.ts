@@ -1,5 +1,5 @@
 import chalk from "chalk"
-import { decryptEnvironment } from "../../helpers/decryptEnvironment"
+import { loadDecryptedEnvironment } from "../../helpers/decryptEnvironment"
 import { encryptEnvironment } from "../../helpers/encryptEnvironment"
 import { getPublicKeyByName } from "../../helpers/getPublicKeyByName"
 import { validateEnvironmentName } from "../../helpers/validateEnvironmentName"
@@ -22,17 +22,16 @@ export const revokeCommand = async (
 		process.exit(1)
 	}
 
-	let currentContent!: string
-	try {
-		currentContent = await decryptEnvironment(environmentName)
-	} catch (error) {
+	const { environment, content } = await loadDecryptedEnvironment(
+		environmentName,
+	).catch((error: unknown) => {
 		console.error(
 			error instanceof Error
 				? error.message
 				: "Unknown error occurred while decrypting the environment.",
 		)
 		process.exit(1)
-	}
+	})
 
 	let publicKeyName = publicKeyNameArg
 	if (!publicKeyName) {
@@ -53,9 +52,10 @@ export const revokeCommand = async (
 	}
 
 	try {
-		await encryptEnvironment(environmentName, currentContent, {
+		await encryptEnvironment(environmentName, content, {
 			revokePublicKeys: [publicKeyName],
 			baseDir: process.cwd(),
+			sourceEnvironment: environment,
 		})
 	} catch (error) {
 		console.error(

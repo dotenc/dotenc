@@ -134,10 +134,7 @@ describe("Personal profile migration", () => {
 				workspace,
 				".env.personal.alice.enc",
 			)
-			const before = JSON.parse(readFileSync(sourcePath, "utf-8")) as {
-				keys: unknown[]
-				encryptedContent: string
-			}
+			const before = readFileSync(sourcePath)
 
 			const renamed = runCli(home, workspace, [
 				"env",
@@ -151,14 +148,8 @@ describe("Personal profile migration", () => {
 			expect(existsSync(sourcePath)).toBe(false)
 			expect(existsSync(destinationPath)).toBe(true)
 
-			const after = JSON.parse(readFileSync(destinationPath, "utf-8")) as {
-				version: number
-				keys: unknown[]
-				encryptedContent: string
-			}
-			expect(after.version).toBe(2)
-			expect(after.keys).toEqual(before.keys)
-			expect(after.encryptedContent).not.toBe(before.encryptedContent)
+			expect(JSON.parse(before.toString()).version).toBe(3)
+			expect(readFileSync(destinationPath)).toEqual(before)
 
 			const dev = runCli(home, workspace, [
 				"dev",

@@ -226,6 +226,57 @@ afterEach(async () => {
 })
 
 describe("createDoctorReport", () => {
+	test("groups duplicate v3 IDs across the selected scope without opening their contents", async () => {
+		const fixture = await makeFixture()
+		const original = await writeEnvironment(
+			fixture,
+			fixture.root,
+			"development",
+		)
+		const envelope = {
+			...JSON.parse(await fs.readFile(original, "utf8")),
+			version: 3,
+			id: crypto.randomUUID(),
+		}
+		await fs.writeFile(original, JSON.stringify(envelope))
+		await fs.copyFile(original, path.join(fixture.root, ".env.preview.enc"))
+		await fs.copyFile(
+			original,
+			path.join(fixture.nested, ".env.development.enc"),
+		)
+		for (const [options, paths] of [
+			[
+				{ invocationDir: fixture.root },
+				[".env.development.enc", ".env.preview.enc"],
+			],
+			[{ invocationDir: fixture.nested, localOnly: true }, []],
+			[
+				{ invocationDir: fixture.root, all: true },
+				[
+					".env.development.enc",
+					".env.preview.enc",
+					"packages/api/.env.development.enc",
+				],
+			],
+		] as const) {
+			const report = await createDoctorReport(options, dependencies(fixture))
+			const duplicates = report.findings.filter(
+				(f) => f.id === "repository.duplicate-environment-id",
+			)
+			if (!paths.length) {
+				expect(duplicates).toEqual([])
+			} else {
+				expect(duplicates).toHaveLength(1)
+				expect(duplicates[0]).toMatchObject({
+					severity: "error",
+					paths: [...paths],
+				})
+				expect(report.exitCode).toBe(1)
+			}
+			expect(JSON.stringify(duplicates)).not.toContain(envelope.id)
+		}
+	})
+
 	test("reports a deterministic healthy nested effective scope without leaking key or payload data", async () => {
 		const fixture = await makeFixture()
 		await writeEnvironment(fixture, fixture.root, "development")

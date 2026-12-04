@@ -76,7 +76,7 @@ dotenc uses envelope encryption: each environment has a single randomly generate
 ```
 Environment secrets
         │
-        ▼ AES-256-GCM (data key + v2 env name as AAD)
+        ▼ AES-256-GCM (data key + version-specific AAD)
         │
 Encrypted ciphertext (.env.*.enc)
 
@@ -96,7 +96,7 @@ This means:
 | Operation | Algorithm | Parameters |
 |-----------|-----------|------------|
 | Environment encryption | AES-256-GCM | 96-bit random IV, 128-bit auth tag |
-| Additional Authenticated Data | Version 2 environment name bound to ciphertext | Prevents ciphertext swap across environment names; legacy v1 has no AAD |
+| Additional Authenticated Data | v3 authenticates a stable UUID, v2 the logical name, v1 has no AAD | v3 permits byte-identical moves, including across logical names |
 | Data key encryption (Ed25519 keys) | ECIES (`eciesjs` 0.4.x, `ellipticCurve: "ed25519"`) | Ed25519 Edwards-point key agreement + HKDF-SHA256 + AES-256-GCM |
 | Data key encryption (RSA keys) | RSA-OAEP | SHA-256 |
 | Supported public key types | Ed25519, RSA ≥ 2048-bit | ECDSA and DSA are rejected |
@@ -108,16 +108,26 @@ not change the cryptographic scheme or stored ciphertext compatibility.
 **IV generation:** A fresh 12-byte random IV is generated for every encryption operation using Node.js `crypto.randomBytes()`. IVs are never reused.
 
 **Ciphertext integrity:** AES-256-GCM detects modification of a ciphertext, auth
-tag, IV, or v2 environment-name AAD relative to that envelope's data key. This
+tag, IV, or the version-specific AAD relative to that envelope's data key. This
 does not establish who authored a complete replacement envelope: a trusted Git
 writer who can replace the envelope and its wrapped data key remains inside the
 threat model's trust boundary.
 
-New writes use envelope version 2 and bind the logical environment name as
-Additional Authenticated Data (AAD), preventing the encrypted content from
-being renamed or replayed under a different environment name without
-re-encryption. Legacy envelopes with an absent version or `version: 1` remain
-readable without AAD for migration compatibility.
+New files use v3. Each file gets a public, canonical lowercase UUIDv4 from
+`node:crypto.randomUUID()`. AES-256-GCM authenticates the ASCII bytes of
+`dotenc:env:v3`, one zero byte, and the 36 ASCII bytes of the hyphenated ID.
+The ID persists across edits, data-key rotation, and access changes. Altering
+it alone fails authentication. A complete valid file can be moved from staging
+to production and will decrypt for any of its recipients. Selection of the
+intended file relies on trusted repository writers, Git review, and deployment
+configuration. Copies and older revisions carry the same ID.
+
+Legacy v2 authenticates the UTF-8 logical environment name. V1 (including an
+absent version) uses no AAD. Reads use only the declared format. A changed
+interactive edit or a legacy rename authenticates the old contents before
+migration. A full plaintext replacement via stdin, as used for editor saves,
+encrypts the supplied content for the recipients using their public keys.
+Rotation and access management retain v2 on existing v2 files.
 
 ### Data Key Lifecycle
 
@@ -330,8 +340,7 @@ parser for its action input contract. Both reject files over 1 MiB, JSON nesting
 deeper than 16 levels, more than 256 recipients, unknown or duplicate fields,
 duplicate recipient names or fingerprints, control characters, non-canonical
 base64, unsupported versions, and oversized metadata or wrapped-key fields
-before decryption. Only legacy version 1/absent and version 2 envelopes are
-accepted.
+before decryption. V3 requires a canonical UUIDv4. Legacy v1/absent and v2 reject the ID field.
 
 **Editor commands** (from `$EDITOR`, `$VISUAL`, or `dotenc config editor`) are checked against a shell metacharacter denylist (`$`, `` ` ``, `(`, `)`, `;`, `|`, `<`, `>`, `&`, `!`, newlines) before use. Explicit `dotenc config editor` values are also rejected at configuration time. The editor is executed via `spawnSync` with arguments as an array, not through a shell, so shell interpolation does not occur. The configured editor and its arguments are nevertheless trusted local input and may activate editor-native behavior.
 
@@ -501,15 +510,15 @@ packages. The command requires confirmation in a TTY and requires `--yes` in
 non-interactive use. `--yes` suppresses only confirmation and does not weaken
 validation.
 
-This operation decrypts the source content and writes a version 2 destination
-with the destination name as AAD and a fresh ciphertext IV. Recipient entries
-are preserved exactly rather than rebuilt from the current `.dotenc/*.pub`
-directory, so migration cannot silently grant, revoke, or rename a recipient.
-Each destination inode is created inside a private same-parent quarantine and
-published by an exclusive hard link. Its private recovery link remains until
-source cleanup is complete. The destination must parse and decrypt under its
-new name both before and after the source files are moved into their own private
-same-parent quarantines. Source identity, content, and permissions are rechecked
+On v1/v2 sources this operation authenticates the source and writes a v3
+destination with a new ID and IV. It preserves the data key and all recipient
+entries, including wrappers whose public keys are unavailable locally. On v3
+sources it preserves the exact bytes, including the ID, without unwrapping a
+key. Each destination inode is created inside a private same-parent quarantine
+and published by an exclusive hard link. Its private recovery link remains
+until source cleanup completes. The destination bytes, permissions, and schema
+are verified before and after source quarantine. Migrated destinations are
+also decrypted and compared with the original plaintext. Source identity, content, and permissions are rechecked
 on the quarantined inode before any source inode is deleted; this prevents a
 concurrently replaced live path from being mistaken for the object validated
 during preflight. Before releasing the destination recovery link, dotenc proves
@@ -585,8 +594,7 @@ make the evidence incomplete.
 
 This data-key-only design has an explicit tradeoff: a successful 32-byte unwrap
 proves that one stored wrapped-key copy is usable by a matching local private
-key, but it does not authenticate the AES-GCM environment content or its v2
-AAD. Actual content decryptability is established only by a command that loads
+key. Authenticating the AES-GCM content and its version-specific AAD requires decryption. Actual content decryptability is established only by a command that loads
 the environment. Likewise, offline recovery is limited to complete local Git
 evidence. With shallow, absent, unreadable, or incomplete history, doctor does
 not fetch or guess; recovery command arrays remain absent or empty. A fresh
@@ -664,11 +672,24 @@ entries, files, individual file bytes, total bytes, selected secret names, and
 reported paths. Any unsafe entry, race, read failure, or exceeded bound makes
 the report incomplete and exits `2` instead of producing a clean result.
 
+### Duplicate environment IDs
+
+Doctor groups valid v3 headers by ID within its selected filesystem scope
+and reports the conflicting paths. Use `--all` to include sibling directories.
+This check requires no decryption and does not establish header authenticity.
+Choose which instance keeps the ID. `dotenc env reidentify -- <name>` authenticates
+the selected copy, assigns a fresh UUIDv4, and re-encrypts it with a new IV
+while preserving its data key, recipient wrappers, and plaintext. The command
+changes object identity only. Existing holders retain their access.
+
 ### Recursive Environment Discovery
 
 Batch operations (`env rotate --all`, `auth purge`) recursively walk the project tree to find all `.env.*.enc` files. The following directories are explicitly excluded from this walk to avoid processing build artifacts or dependency caches: `node_modules`, `.git`, `dist`, `build`, `.next`, `coverage`, `vendor`.
 
 ### AAD and Multi-Level Environments
+
+Each v3 layer gets its own stable UUID, including layers with the same name.
+Moving a layer preserves its AAD. Its new location determines its place in the merge order.
 
 For version 2 envelopes, the **Additional Authenticated Data (AAD)** used during
 AES-256-GCM encryption is the environment name only, not the file path. This
@@ -1139,7 +1160,7 @@ ciphertext and wrapper churn, produces no job summary or pull-request comment.
 When comments are enabled, the action removes every stale marker comment it
 verifies is its own; cleanup failure fails the check. Conversely, if the
 dedicated recipient unwraps different base and head data keys while valid UTF-8
-plaintext bytes, the effective environment format version, and recipient
+plaintext bytes, the effective environment format version, v3 identity, and recipient
 metadata are unchanged, the action retains a compact `Data key rotated` entry
 only when every encrypted wrapper blob also changed. A comparison failure or an
 unchanged wrapper alongside different keys fails safely. This proves only what
