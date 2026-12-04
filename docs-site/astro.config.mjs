@@ -23,6 +23,7 @@ export default defineConfig({
 			},
 			customCss: ["./src/styles/custom.css"],
 			expressiveCode: {
+				themes: ["starlight-dark", "github-light"],
 				styleOverrides: { borderRadius: "0.65rem" },
 			},
 			sidebar: [
