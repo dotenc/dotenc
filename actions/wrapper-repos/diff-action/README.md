@@ -5,6 +5,8 @@ variable names, recipient changes, and whether a value changed. This can expose
 easily guessed values. Grant the dedicated diff identity access only to
 environments suitable for disclosure to all pull-request authors.
 
+For a public repository, first [check the Actions event policy for the diff workflow](https://dotenc.org/docs/ci/github-actions/#actions-policy-for-public-repositories).
+
 In an initialized dotenc repository with an authenticated GitHub CLI, run:
 
 ```bash

@@ -6,8 +6,9 @@ description: "Redacted pull-request diffs with dotenc, the Git-native encrypted 
 ## Redacted pull-request diffs
 
 Encrypted files are opaque in GitHub's native diff, so dotenc can add a
-redacted semantic report to each pull request. Install the hardened workflow
-with a dedicated, narrowly granted identity:
+redacted semantic report to each pull request. In a public repository, first
+[check that the Actions policy allows the diff workflow](/docs/ci/github-actions/#actions-policy-for-public-repositories).
+Then install it with a dedicated, narrowly granted identity:
 
 ```bash
 dotenc tools install-github-diffs \
