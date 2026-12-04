@@ -174,10 +174,18 @@ Use `yum` instead of `dnf` where required. DNF may import the same certificate
 again for repository-metadata verification because that key store is separate
 from RPM's package-signature key store.
 
-The production key fingerprints and immutable key URLs are recorded in the
-[Linux package repository runbook](/docs/reference/linux-packages/#production-trust-roots).
-
 </details>
+
+## Production trust roots
+
+Use these public keys to verify the signed Linux repositories. Each link points
+to the exact key file for that fingerprint.
+
+| Ecosystem | Primary / root identity | Online signing identity | Validity and immutable bootstrap object |
+| --- | --- | --- | --- |
+| APT | `7BEF ECEE A592 1A0C 3C43 1CFA A1A9 6403 3C1E 2A5B` | `82B6 1F62 F49F 282F DA49 B3B2 7D09 9ED2 C8D8 D848` | 2026-07-20 through 2028-07-19; [exact certificate](https://packages.dotenc.org/keys/dotenc-apt-7BEFECEEA5921A0C3C431CFAA1A964033C1E2A5B-108333389e16fc3dbdb09938308639951ea6df5fb8f482eba562cafbc353c58f.asc) |
+| RPM | `C1FF EF75 0095 80AB 4A9E DDE8 7486 A84C 0C27 D6A2` | `2259 4CF5 8985 9987 FEDF E3EF 4905 AD34 F67B E8A7` | 2026-07-20 through 2028-07-19; [exact certificate](https://packages.dotenc.org/keys/dotenc-rpm-C1FFEF75009580AB4A9EDDE87486A84C0C27D6A2-2600233af0c9acab0f047d2f0c1fbda5d5970187a41a67eecdd85240b983309b.asc) |
+| APK | RSA-4096 SPKI SHA-256 `600d1cdeb051ccba069f4c444aa76d9094caf23b3aea0a29f1a84e2bf3204128` | Same RSA identity | No embedded expiry; [exact public key](https://packages.dotenc.org/keys/dotenc-600d1cdeb051ccba069f4c444aa76d9094caf23b3aea0a29f1a84e2bf3204128.rsa.pub), PEM SHA-256 `6b8e09be9c96801f9434f8b8e7c622cedcf6c343eb50483509dcd18a3b5b4b50` |
 
 ## Verify
 

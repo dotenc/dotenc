@@ -824,7 +824,7 @@ Official signed APT, RPM, and APK repositories are live at
 `v0.12.1` on 2026-07-20; its protected preflight, clean-install matrix, phased
 R2 publication, and public-edge checks all passed. The exact production trust
 roots and immutable bootstrap objects are recorded in the
-[Linux package repository guide](https://dotenc.org/docs/reference/linux-packages/#production-trust-roots).
+[installation guide](https://dotenc.org/docs/getting-started/installation/#production-trust-roots).
 
 The trust model separates authenticity from delivery:
 
@@ -969,10 +969,6 @@ AUR publication steps remain skipped. Both OpenPGP passphrase secrets are
 mandatory in this production path. Re-enable publication after an incident
 only when that validation and the relevant recovery checks in the launch
 runbook pass.
-
-The operational controls, cache classes, key-custody requirements, publication
-order, verification, and recovery procedures are documented in
-[Official Linux Package Repositories](https://dotenc.org/docs/reference/linux-packages/).
 
 ---
 
