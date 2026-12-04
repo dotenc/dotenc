@@ -3,34 +3,22 @@ title: "Vercel"
 description: "Vercel for dotenc."
 ---
 
-This runbook describes the provider-owned cloud build path for Vercel. Choose
-this path when Vercel's Git integration owns the build and deploy lifecycle:
-Vercel checks out the repository, installs dependencies, runs the build command,
-and deploys the resulting output.
+Vercel project environment variables are available during the build and to
+deployed Functions at runtime. Marking a key **Sensitive** hides its value in
+the dashboard. A Function can still read it and decrypt any environment
+granted to that key. [Vercel environment variables](https://vercel.com/docs/environment-variables)
 
-Give Vercel its own dotenc identity. For this path, GitHub Actions does not
-receive a dotenc provider key.
-
-## When to use this
-
-Use this runbook when a Vercel project keeps build-time configuration in
-encrypted `.env.*.enc` files and needs those values during the Vercel build, for
-example:
-
-- framework configuration read during `next build`, `vite build`, or another
-  build command
-- intentionally public client variables such as `NEXT_PUBLIC_*`
-- API origins, feature flags, analytics IDs, or integration IDs that are safe to
-  bundle
-- serverless function build configuration that is resolved before deployment
+- For a static-only site, use [Vercel’s Git integration](#cloud-build-with-vercel).
+  Check whether your framework generates Functions or middleware, even if you
+  have no API routes.
+- For a project with Functions, or whenever the key must stay on the build
+  runner, [build in external CI](#build-in-external-ci). Vercel receives the
+  prebuilt output. Store only the credentials your Functions need at runtime
+  in the Vercel project.
 
 Do not put secrets that must stay hidden from users in client-exposed variables
 such as `NEXT_PUBLIC_*`. Frameworks may inline those values into browser
 bundles.
-
-Runtime secrets for Vercel Functions should use Vercel environment variables
-directly. The cloud build path below is for decrypting values during the build
-command, not for running dotenc inside deployed serverless functions.
 
 ## Cloud build with Vercel
 
@@ -38,9 +26,8 @@ command, not for running dotenc inside deployed serverless functions.
 | --- | --- | --- | --- | --- | --- |
 | Cloud build | Vercel build workers | Vercel deployments | None | Vercel gets `DOTENC_PRIVATE_KEY_BASE64`, plus optional passphrase | No |
 
-In this mode, GitHub only sends repository events through the Vercel Git
-integration. Vercel is the system that decrypts dotenc values, so Vercel gets
-the provider identity.
+Use this path only for static output. Store this identity only in Vercel.
+GitHub sends repository events and needs no dotenc key for this build.
 
 ### 1. Grant the production identity access
 
@@ -59,7 +46,7 @@ git commit -m "Grant Vercel production builds access"
 
 ### 2. Store a different key for each build context
 
-In the Vercel project settings, set `DOTENC_PRIVATE_KEY_BASE64` for
+For a static-only deployment, in the Vercel project settings, set `DOTENC_PRIVATE_KEY_BASE64` for
 **Production** only. Mark the project variable as sensitive. Encode the production key for that field:
 
 ```bash
@@ -97,13 +84,13 @@ Use the package manager that matches the project if it is not npm.
 
 ### 4. Wrap the Vercel build command
 
-Wrap the command that Vercel already runs. For a simple production-only project,
-use a dedicated build script:
+Wrap the command that Vercel already runs. For example, a static Vite site
+with production builds can use this script:
 
 ```json
 {
   "scripts": {
-    "build": "next build",
+    "build": "vite build",
     "build:vercel": "dotenc run --strict -e production npm run build"
   }
 }
@@ -137,12 +124,65 @@ sh scripts/vercel-build.sh
 For a custom deployment environment, scope a dedicated key and set
 `DOTENC_ENVIRONMENT` to its matching encrypted environment.
 
+## Build in external CI
+
+Use a dedicated CI identity for each trusted deployment environment. Grant
+the production identity access only to an encrypted environment containing
+the values this build needs. Store its private key and optional passphrase
+only in the protected CI build job. Leave all dotenc bootstrap variables out
+of Vercel project and team settings, including shared variables. Disable the
+parallel Git deployment for this project so CI owns the release.
+
+**Build job.** On a fresh runner, check out the reviewed revision and install
+locked dependencies. Configure your framework to produce Vercel Build Output
+API files in `.vercel/output`, including Function bundles. For example, an
+Astro project using its Vercel adapter can run `astro build` through its normal
+`npm run build` script. [Astro’s Vercel adapter](https://docs.astro.build/en/guides/integrations-guide/vercel/#usage) · [Build Output API](https://vercel.com/docs/build-output-api)
+
+Map the CI secret to `DOTENC_PRIVATE_KEY_BASE64` for the build and scan steps
+only. Map `DOTENC_PRIVATE_KEY_PASSPHRASE` there too if the key requires it.
+The first scan checks active bootstrap values. The second checks the named
+application values inside the encrypted environment. This production example
+uses an encrypted environment named `production-build` and a private
+build-time value named `CMS_TOKEN`. Replace the name with each private value
+your build consumes, repeating `--secret-name` as needed.
+
+```sh
+set -eu
+: "${DOTENC_PRIVATE_KEY_BASE64:?Set the CI build key for this step}"
+./node_modules/.bin/dotenc run --strict -e production-build npm run build
+test -f .vercel/output/config.json
+./node_modules/.bin/dotenc doctor artifacts .vercel/output --strict
+./node_modules/.bin/dotenc run --strict -e production-build \
+  ./node_modules/.bin/dotenc doctor artifacts .vercel/output --secret-name CMS_TOKEN --strict
+```
+
+Transfer only the scanned `.vercel/output/` directory from that run after both
+scans succeed. Keep the CI workspace, caches, dotenv files, and credentials
+out of the artifact. [Artifact scan coverage](/docs/reference/artifacts/)
+
+**Deploy job.** On a fresh runner, install a pinned Vercel CLI from a trusted
+lockfile outside the artifact. Restore the approved output into
+`.vercel/output/` in an otherwise empty working directory. Set
+`VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` from trusted CI configuration. Supply
+`VERCEL_TOKEN` only to the upload step. Set `VERCEL_CLI` to the absolute path of the pinned executable:
+
+```sh
+"${VERCEL_CLI:?Set the trusted Vercel CLI path}" deploy --prebuilt --prod
+```
+
+For a preview, grant a separate CI key to `preview-build`. Change both
+`-e production-build` arguments to `-e preview-build` and scan the private
+values used by that build. Upload that preview artifact without `--prod`.
+If a project previously stored a dotenc key in Vercel, remove the variable,
+revoke the old key, and redeploy with a new CI-only identity. Previous
+deployments retain their environment. Rotate credentials the old key could
+decrypt if it may have been exposed. [Prebuilt deployments and limitations](https://vercel.com/docs/cli/deploy#prebuilt)
+
 ## Security notes
 
-- Use a separate dotenc key for Vercel instead of reusing a developer,
-  GitHub Actions, Netlify, or EAS key.
-- Grant the Vercel key only to environments that Vercel builds.
-- Do not store the Vercel provider key in GitHub for this path.
+- Give each build runner a dedicated key with access only to its target
+  environment. Keep preview and production grants separate.
 - Do not print decrypted values, run `env`, or enable shell tracing with
   `set -x`.
 - Do not write decrypted `.env` files into the repository or Vercel build

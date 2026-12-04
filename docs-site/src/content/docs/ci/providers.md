@@ -13,8 +13,8 @@ resolution, or secret storage work differently from a generic shell pipeline.
   credentials from encrypted dotenc environments.
 - [Expo / EAS](/docs/ci/expo-eas/) — choose one lean path: EAS cloud builds with
   an EAS dotenc identity, or GitHub local builds with a GitHub dotenc identity.
-- [Vercel](/docs/ci/vercel/) — use a dedicated Vercel dotenc identity for
-  Vercel-owned cloud builds, then wrap the Vercel build command.
+- [Vercel](/docs/ci/vercel/) — use Vercel Git builds for static output or build in
+  external CI to keep the dotenc key out of deployed Functions.
 - [Netlify](/docs/ci/netlify/) — use a dedicated Netlify dotenc identity for
   Netlify-owned cloud builds, then wrap the Netlify build command.
 - [Cloudflare](/docs/ci/cloudflare/) — choose the trust boundary for Pages Git
