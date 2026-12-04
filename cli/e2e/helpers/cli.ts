@@ -96,7 +96,6 @@ export function runCli(
 		env: {
 			...process.env,
 			HOME: homeDir,
-			DOTENC_SKIP_UPDATE_CHECK: "1",
 			...extraEnv,
 		},
 	})
@@ -119,7 +118,6 @@ export function runCliWithStdin(
 		env: {
 			...process.env,
 			HOME: homeDir,
-			DOTENC_SKIP_UPDATE_CHECK: "1",
 			...extraEnv,
 		},
 		stdin: Buffer.from(stdin),
@@ -182,7 +180,6 @@ export function runCliWithExpect(
 			HOME: homeDir,
 			LINES: "40",
 			TERM: "xterm",
-			DOTENC_SKIP_UPDATE_CHECK: "1",
 			...extraEnv,
 		},
 	})

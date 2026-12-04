@@ -2,6 +2,7 @@ import chalk from "chalk"
 import { box } from "consola/utils"
 import pkg from "../../package.json"
 import { logger } from "../ui/logger"
+import { isInteractive } from "../ui/tty"
 import {
 	getHomeConfig,
 	HomeConfigUnavailableError,
@@ -19,6 +20,8 @@ import {
 type HomeConfig = Awaited<ReturnType<typeof getHomeConfig>>
 
 type UpdateNotifierDeps = {
+	isInteractive: typeof isInteractive
+	now: () => number
 	getHomeConfig: typeof getHomeConfig
 	setHomeConfig: typeof setHomeConfig
 	fetchLatestVersion: typeof fetchLatestVersion
@@ -29,6 +32,7 @@ type UpdateNotifierDeps = {
 	detectInstallMethod: () => InstallMethod
 }
 
+const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
 const UPDATE_BOX_TITLE = "UPDATE AVAILABLE"
 
 export const formatUpdateNotice = (
@@ -54,6 +58,8 @@ export const formatUpdateNotice = (
 	)
 
 const defaultDeps: UpdateNotifierDeps = {
+	isInteractive,
+	now: Date.now,
 	getHomeConfig,
 	setHomeConfig,
 	fetchLatestVersion,
@@ -67,16 +73,17 @@ const defaultDeps: UpdateNotifierDeps = {
 const shouldCheckForUpdate = (args: string[]): boolean => args[0] === "dev"
 
 const persistUpdateState = async (
-	config: HomeConfig,
-	updateState: NonNullable<HomeConfig["update"]>,
+	changes: NonNullable<HomeConfig["update"]>,
 	deps: UpdateNotifierDeps,
 	configReadSucceeded: boolean,
 ) => {
 	if (!configReadSucceeded) return false
 	try {
+		// The registry fetch can outlive a config edit in another terminal.
+		const config = await deps.getHomeConfig()
 		await deps.setHomeConfig({
 			...config,
-			update: updateState,
+			update: { ...config.update, ...changes },
 		})
 		return true
 	} catch {
@@ -93,7 +100,7 @@ export const maybeNotifyAboutUpdate = async (
 		...depsOverrides,
 	}
 
-	if (!shouldCheckForUpdate(deps.args)) {
+	if (!shouldCheckForUpdate(deps.args) || !deps.isInteractive()) {
 		return
 	}
 
@@ -115,46 +122,46 @@ export const maybeNotifyAboutUpdate = async (
 		config = {}
 	}
 
-	let updateState = config.update ?? {}
+	const updateState = config.update ?? {}
 	if (installMethod === "npm") {
 		const notice = getOpenSslUpdateWarning(deps.runtimeVersions)
 		if (
 			notice &&
 			updateState.notifiedOpenSslVersion !== deps.runtimeVersions.openssl
 		) {
-			const nextUpdateState = {
-				...updateState,
-				notifiedOpenSslVersion: deps.runtimeVersions.openssl,
-			}
 			if (
 				await persistUpdateState(
-					config,
-					nextUpdateState,
+					{ notifiedOpenSslVersion: deps.runtimeVersions.openssl },
 					deps,
 					configReadSucceeded,
 				)
 			) {
-				updateState = nextUpdateState
 				deps.log(notice)
 			}
 		}
 	}
-	const latestVersion = await deps.fetchLatestVersion()
-
-	if (!latestVersion || !isVersionNewer(latestVersion, deps.currentVersion)) {
-		return
+	const now = deps.now()
+	const lastCheckedAt = Date.parse(updateState.lastCheckedAt ?? "")
+	const cacheAge = now - lastCheckedAt
+	const cacheIsFresh = cacheAge >= 0 && cacheAge < UPDATE_CHECK_INTERVAL_MS
+	let latestVersion = updateState.latestVersion
+	const changes: NonNullable<HomeConfig["update"]> = {}
+	if (!cacheIsFresh) {
+		latestVersion = await deps.fetchLatestVersion()
+		changes.lastCheckedAt = new Date(now).toISOString()
+		changes.latestVersion = latestVersion
 	}
 
-	if (updateState.notifiedVersion === latestVersion) {
-		return
+	if (
+		latestVersion &&
+		isVersionNewer(latestVersion, deps.currentVersion) &&
+		updateState.notifiedVersion !== latestVersion
+	) {
+		deps.log(formatUpdateNotice(deps.currentVersion, latestVersion))
+		changes.notifiedVersion = latestVersion
 	}
 
-	deps.log(formatUpdateNotice(deps.currentVersion, latestVersion))
-
-	updateState = {
-		...updateState,
-		latestVersion,
-		notifiedVersion: latestVersion,
+	if (!cacheIsFresh || changes.notifiedVersion !== undefined) {
+		await persistUpdateState(changes, deps, configReadSucceeded)
 	}
-	await persistUpdateState(config, updateState, deps, configReadSucceeded)
 }

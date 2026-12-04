@@ -14,29 +14,33 @@ Never weaken security for convenience. Within those guarantees, treat avoidable 
 ## What (Repo Map)
 
 - `cli/` — Bun + TypeScript CLI published as `@dotenc/cli` (`dotenc` command)
-- `vscode-extension/` — VS Code extension that depends on the installed `dotenc` CLI
-- `website/` — marketing website build; see `website/AGENTS.md` for design and validation guidance
-- `docs-site/` — Astro Starlight public documentation; see `docs-site/AGENTS.md` for content sources and validation
+- `website/` — marketing/docs website build; see `website/AGENTS.md` for design and validation guidance
 - `scripts/` — coverage merge/summary scripts used by root test coverage workflows
 - `docs/` — implementation references and deep dives (read only when relevant)
 
 Notes:
 
-- Root workspaces are `cli`, `website`, and `docs-site` (`vscode-extension/` is managed separately).
-- Package versions are independent (`cli/package.json`, `vscode-extension/package.json`, etc.).
+- Root workspaces are declared in `package.json`.
+- The [VS Code extension](https://github.com/dotenc/vscode-extension) has its own source, tests, and release workflow. Check CLI changes that affect its commands or JSON responses against the standalone extension.
+- Package versions are independent.
   Scope security releases to the affected package/toolchain; verify whether a
   patched development dependency is included in the shipped artifact.
 
 ## How (Working Rules)
 
 - Use `bun` for installs, scripts, tests, and builds.
-- CI installs must explicitly use `--frozen-lockfile`. Audit all three lockfile scopes (root, VS Code extension, README demos), including development dependencies. Root typechecks/tests also require the extension’s separate install.
+- CI installs must explicitly use `--frozen-lockfile`. Audit the root and README demo lockfiles, including development dependencies. Audit the standalone VS Code extension separately.
 - Prefer scoped checks in the package you changed before running broader repo checks.
 - Follow existing code patterns and let deterministic tools (Biome/tests/typecheck) catch style issues.
+- When disagreeing with a CodeRabbit finding, reply in its thread and tag `@coderabbitai`. Leave the thread open until the bot replies and any objections are addressed.
 - Do not commit real secrets, private keys, or local `.env` files. Use fixtures and temp directories.
 - Keep plaintext temporary files inside cleanup-protected scopes; test exit/failure
   cleanup with real subprocesses, since mocking `process.exit` changes control flow.
 - Keep changes minimal and package-scoped unless the task explicitly spans multiple packages.
+- Keep automatic CLI update checks in interactive `dev` only. Cache attempts,
+  including failures, for 24 hours. The extension has its own update check.
+  Read the current home configuration before merging cache changes so a
+  registry request does not overwrite editor preferences saved during the wait.
 - For every PR, check `README.md` and `SECURITY.md` against the actual product
   behavior. Keep the README simplicity- and DX-first, with a quick start and
   simple examples at the top and links to the full documentation. Keep SECURITY
@@ -64,9 +68,7 @@ Bun temp files:
 - Root deps: `bun install`
 - CLI deps: included via root workspace install (or `cd cli && bun install`)
 - Website deps: included via root workspace install (or `cd website && bun install`)
-- VS Code extension deps: `cd vscode-extension && bun install` (separate from root workspaces)
-- Dependency security checks must cover the root, `vscode-extension/`, and
-  `scripts/readme-demos/` lockfiles separately; a root audit does not include the latter two.
+- Audit the `scripts/readme-demos/` lockfile separately from the workspace lockfile.
 
 ## Validation (Run What Matches Your Change)
 
@@ -88,18 +90,6 @@ CLI (`cli/`):
   - `./dist/dotenc-darwin-arm64 --help`
 - E2E (Docker required, slower):
   - `bun run test:e2e`
-
-VS Code extension (`vscode-extension/`):
-
-- `bun run test`
-- `bun run typecheck`
-- `bun run test:integration` (heavier; only when extension integration behavior changes)
-- Integration tests do not run in sandboxed environments; run `bun run test:integration` on the host machine.
-- For branding changes, verify the packaged PNG listing icon and the 24x24
-  monochrome activity-bar SVG on light and dark themes. Both VS Code Marketplace
-  and Open VSX use the same extension assets; website branding is separate.
-  The Marketplace listing PNG must be at most 1024×1024; local VSIX packaging
-  alone does not establish that Marketplace validation will accept it.
 
 Website (`website/`):
 
@@ -135,7 +125,7 @@ Coverage:
 - `README.md` — product purpose, security model, install methods, user workflows
 - `cli/README.md` — CLI-focused usage and distribution context
 - `SECURITY.md` — full cryptographic design, threat model, key material handling, and vulnerability reporting
-- `vscode-extension/README.md` — extension behavior, prerequisites, settings
+- `docs/VSCODE.md` — extension behavior, prerequisites, and settings
 - `docs/plans/zed-extension.md` — Zed integration requirements and staged plan; native encrypted editing depends on public document/save APIs and a shared CLI revision/atomic-write contract. Task support alone is not native editing support.
 - The official operational skill is maintained separately in `dotenc/skills`; for dotenc development work, inspect and modify this repository directly instead of following consumer workflows from that skill.
 - `scripts/coverage-summary.sh` and `scripts/merge-lcov.ts` — coverage aggregation details

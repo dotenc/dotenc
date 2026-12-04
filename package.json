@@ -13,7 +13,7 @@
 	"scripts": {
 		"lint": "biome check",
 		"lint:fix": "biome check --write --unsafe",
-		"typecheck": "(cd cli && bun run typecheck) && (cd vscode-extension && bun run typecheck) && bun run actions:typecheck-diff",
+		"typecheck": "(cd cli && bun run typecheck) && bun run actions:typecheck-diff",
 		"actions:build-diff": "bun run ./scripts/build-diff-action.ts",
 		"actions:check-diff-bundle": "bash ./scripts/check-diff-action-bundle.sh",
 		"actions:sync-wrappers": "bash ./scripts/sync-action-wrappers.sh",
@@ -27,14 +27,8 @@
 		"readme:demos:check": "bun run --cwd scripts/readme-demos check",
 		"coverage:summary": "bash ./scripts/coverage-summary.sh",
 		"coverage:summary:full": "bash ./scripts/coverage-summary.sh --include-e2e-cli",
-		"test:coverage": "(cd cli && bun run test:coverage) && (cd vscode-extension && bun run test:coverage) && bun run coverage:summary",
-		"test:coverage:full": "bun run test:coverage && (cd cli && bun run test:e2e:coverage) && bun run coverage:summary:full",
-		"docs:dev": "bun run --cwd docs-site dev",
-		"docs:build": "bun run --cwd docs-site build",
-		"docs:check": "bun run --cwd docs-site check",
-		"docs:test": "bun run --cwd docs-site test",
-		"site:build": "bun run --cwd website build && bun run docs:build && bun docs-site/scripts/assemble.ts",
-		"site:preview": "bun docs-site/scripts/preview.ts"
+		"test:coverage": "(cd cli && bun run test:coverage) && bun run coverage:summary",
+		"test:coverage:full": "bun run test:coverage && (cd cli && bun run test:e2e:coverage) && bun run coverage:summary:full"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.1"

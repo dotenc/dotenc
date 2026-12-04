@@ -1,7 +1,0 @@
-.vscode/**
-.gitignore
-bun.lock
-tsconfig.json
-tests/**
-src/**/*.test.js
-src/vscode.d.ts

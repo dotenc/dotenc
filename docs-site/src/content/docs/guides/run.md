@@ -80,10 +80,12 @@ the wrapped child command starts.
 
 ### Update checks
 
-In CLI 0.15.8, `dotenc dev` checks for a newer release on supported installs.
-The check can also run when output is piped. Native Linux packages use their
-package manager for updates. Windows skips the automatic check because the CLI
-cannot safely persist its home configuration there.
+On supported installs, `dotenc dev` checks npm for a newer release when both
+stdin and stdout are terminals. It caches each attempt for 24 hours when it
+can save its home configuration, including attempts that fail. Piped commands
+skip the check. Native Linux packages use their package manager for updates.
+Windows skips the automatic check because the CLI cannot safely persist its
+home configuration there.
 
 On npm installations, `dev` can also show a one-time notice about the OpenSSL
 version bundled with Node.js. Check your runtime vendor for backported fixes.
