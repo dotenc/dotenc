@@ -14,7 +14,7 @@ directory while keeping the provider-generated language runtime and commands.
 ## Runtime decryption
 
 Add a `nixpacks.toml` at the application root. This example supports Linux x64
-and arm64 builds and pins dotenc to `0.15.8`:
+and arm64 builds and pins dotenc to `0.16.0`:
 
 ```toml
 [phases.setup]
@@ -30,7 +30,7 @@ case "$(uname -m)" in
   *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
 esac
 archive="dotenc-${target}.tar.gz"
-url="https://github.com/dotenc/dotenc/releases/download/v0.15.8/${archive}"
+url="https://github.com/dotenc/dotenc/releases/download/v0.16.0/${archive}"
 mkdir -p /app/.dotenc-bin
 curl -fsSLo "/tmp/${archive}" "$url"
 tar -xzf "/tmp/${archive}" -C /app/.dotenc-bin

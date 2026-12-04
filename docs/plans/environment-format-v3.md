@@ -1,5 +1,8 @@
 # Environment format v3
 
+Environment format v3 requires dotenc CLI 0.16.0 or later. Upgrade every
+reader before committing the first v3 file.
+
 Renaming a v3 environment is an ordinary filesystem operation. Run
 `mv .env.staging.enc .env.preview.enc` or the equivalent `git mv`, then use
 `dotenc run -e preview node app.js`. The file stays byte-for-byte identical. The move

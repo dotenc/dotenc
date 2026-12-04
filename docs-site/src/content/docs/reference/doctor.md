@@ -67,7 +67,9 @@ recover old values. Doctor never fetches history to change that conclusion.
 
 ## Upgrade legacy files to v3
 
-Plain `dotenc doctor` lists the eligible legacy files. To give each one a
+**Before committing a migrated file, make sure every teammate, CI runner, and deployment uses dotenc CLI 0.16.0 or later.** Earlier versions cannot read v3.
+
+On CLI 0.16.0 or later, plain `dotenc doctor` lists the eligible legacy files. To give each one a
 stable ID and keep its current filename, run:
 
 ```bash
@@ -77,7 +79,7 @@ dotenc doctor migrate
 The default scope includes the current directory and its ancestors up to the
 project root. Use `--local-only` for the current directory, `--all` for the
 whole project, or `--profile alice` for the `personal.alice` layers in scope.
-Upgrade shared readers before migrating. Each file needs an authorized key.
+Each file needs an authorized key.
 Migration may request access through 1Password. It preserves contents and all
 recipient entries. If a file fails, doctor names it and returns a nonzero
 status. Rerun the same command to retry. Files already on v3 keep their IDs.

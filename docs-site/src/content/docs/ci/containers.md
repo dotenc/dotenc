@@ -47,7 +47,7 @@ Every runtime architecture must pass `scripts/check-image-security.sh` during
 its build. You can rerun the same read-only check on a published image:
 
 ```bash
-docker run --rm --entrypoint sh ghcr.io/dotenc/cli:0.15.8 /usr/local/bin/check-image-security
+docker run --rm --entrypoint sh ghcr.io/dotenc/cli:0.16.0 /usr/local/bin/check-image-security
 ```
 
 Reviewed minimum package versions (2026-11-30):
@@ -150,8 +150,8 @@ is installed. Continue tracking vendor fixes weekly.
 Pin a version tag for repeatable CI:
 
 ```bash
-docker pull ghcr.io/dotenc/cli:0.15.8
-docker run --rm ghcr.io/dotenc/cli:0.15.8 --version
+docker pull ghcr.io/dotenc/cli:0.16.0
+docker run --rm ghcr.io/dotenc/cli:0.16.0 --version
 ```
 
 `latest` tracks the newest published stable CLI image:
@@ -163,14 +163,14 @@ docker run --rm ghcr.io/dotenc/cli:latest --help
 Use `alpine` or a numbered Alpine tag for musl:
 
 ```bash
-docker run --rm ghcr.io/dotenc/cli:0.15.8-alpine --version
+docker run --rm ghcr.io/dotenc/cli:0.16.0-alpine --version
 ```
 
 Rolling and version tags are mutable registry references. For a fully fixed
 production input, resolve the multi-architecture manifest digest and pin it:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/dotenc/cli:0.15.8
+docker buildx imagetools inspect ghcr.io/dotenc/cli:0.16.0
 docker run --rm ghcr.io/dotenc/cli@sha256:<manifest-digest> --version
 ```
 
@@ -185,7 +185,7 @@ keep the application's existing build, runtime, and start command.
 For Debian, Ubuntu, and other glibc-based images:
 
 ```dockerfile
-FROM ghcr.io/dotenc/cli:0.15.8 AS dotenc
+FROM ghcr.io/dotenc/cli:0.16.0 AS dotenc
 
 FROM <existing-glibc-application-image>
 # Add these before the application's existing USER instruction.
@@ -201,7 +201,7 @@ CMD ["dotenc", "run", "--strict", "-e", "production", "<start-command>", "<arg>"
 For Alpine and other musl-based images:
 
 ```dockerfile
-FROM ghcr.io/dotenc/cli:0.15.8-alpine AS dotenc
+FROM ghcr.io/dotenc/cli:0.16.0-alpine AS dotenc
 
 FROM <existing-alpine-application-image>
 # Add these before the application's existing USER instruction.
@@ -233,7 +233,7 @@ docker run --rm \
   -v "$PWD:/workspace" \
   -e DOTENC_PRIVATE_KEY_BASE64 \
   -e DOTENC_PRIVATE_KEY_PASSPHRASE \
-  ghcr.io/dotenc/cli:0.15.8 run --strict -e production sh -c 'test -n "$DATABASE_URL"'
+  ghcr.io/dotenc/cli:0.16.0 run --strict -e production sh -c 'test -n "$DATABASE_URL"'
 ```
 
 Do not print decrypted values, run `env`, or write plaintext `.env` files into
@@ -251,7 +251,7 @@ docker run --rm \
   -e HOME=/home/dotenc \
   -v "$PWD:/workspace" \
   -v "$HOME/.ssh:/home/dotenc/.ssh:ro" \
-  ghcr.io/dotenc/cli:0.15.8 whoami
+  ghcr.io/dotenc/cli:0.16.0 whoami
 ```
 
 Mounting `~/.ssh` gives the container read access to the mounted keys. Prefer

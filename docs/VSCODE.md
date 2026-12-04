@@ -14,7 +14,7 @@ Open encrypted dotenc environment files as regular dotenv documents in VS Code.
 
 ## Prerequisites
 
-- `dotenc` CLI `0.9.0` or newer.
+- `dotenc` CLI 0.9.0 or later. Opening or saving v3 environments requires CLI 0.16.0 or later.
 - A dotenc project initialized in your workspace.
 - A trusted VS Code workspace. The extension does not decrypt, encrypt, manage
   environments, install, or execute the CLI in an untrusted workspace.

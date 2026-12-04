@@ -59,6 +59,10 @@ environments those jobs need.
 
 ## Redacted pull-request diffs
 
+The diff action includes its own environment reader. Before committing a v3
+file, update the workflow’s action pin to a reviewed commit with v3 support,
+such as `040f577c8ca1b614150f2d17b8d09e35fea62839`.
+
 `dotenc/diff-action@v1` compares the encrypted environments at the pull
 request's exact base and head commits. For a non-empty report, it posts or
 updates one pull-request comment and writes the same report to the job summary.
@@ -409,14 +413,14 @@ repository, local workflow tests can use `./actions/<name>`.
 - uses: dotenc/setup-action@v1
 ```
 
-The setup action defaults to the exact CLI version shipped with this repository
-(`0.15.8`), not npm's mutable `latest` tag. Override it only when deliberately
-selecting another release:
+Pin the CLI version explicitly when upgrading CI. Reading v3 environments
+requires CLI 0.16.0 or later. A workflow pinned to an older setup action can
+still install 0.16.0 through its `version` input:
 
 ```yaml
 - uses: dotenc/setup-action@v1
   with:
-    version: 0.15.8
+    version: 0.16.0
 ```
 
 ### Run one command

@@ -15,13 +15,15 @@
 - 🚀 Secure command running with on-the-fly decryption
 - ✍️ Easy and secure environment variable editing
 - 🌍 Supports multiple and extensible environments
-- 📁 Rename v3 environments with `mv` or `git mv`. Upgrade older files with `dotenc doctor migrate`.
+- 📁 Rename v3 environments with `mv` or `git mv` on CLI 0.16.0 or later.
 - 👤 Personal encrypted environments per developer
 - 🔄 Automatic data key rotation on edits and access changes
 - 🔍 Readable local Git diffs and redacted pull-request reviews
 - 🛡️ Supports both RSA and Ed25519 SSH keys
 
 ## Getting Started
+
+**Before committing your first v3 file, upgrade every teammate and every CI and deployment environment to CLI 0.16.0 or later.** Older CLIs cannot open v3. New environments use v3, and saving a change to an existing v2 file upgrades it automatically.
 
 ```bash
 dotenc init --name alice  # pick your SSH key and create personal.alice

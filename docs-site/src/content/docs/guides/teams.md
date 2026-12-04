@@ -11,7 +11,7 @@ In a real-world scenario, you will likely have multiple environments (e.g., `dev
 
 Alice opens a pull request containing only her public key. If her CLI lists
 OpenSSH under `dotenc key add --help` for `--from-file`, she can import her
-existing `.pub` directly. On CLI 0.15.8, use
+existing `.pub` directly. Use
 `dotenc key add alice --from-ssh ~/.ssh/id_ed25519` for the key-add step
 below. Both commands write the same public file in her clone.
 
