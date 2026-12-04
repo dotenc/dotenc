@@ -46,6 +46,8 @@ npm, a standalone binary, or an OCI image, see the
 
 ## AI agents
 
+[![dotenc on skills.sh](https://skills.sh/b/dotenc/skills)](https://skills.sh/dotenc/skills/dotenc)
+
 Install the [dotenc plugin for ChatGPT and Codex](https://chatgpt.com/plugins/plugins_6aadd5946b548191b0d1af681782b0a8).
 It includes the dotenc skill. With the CLI installed and an authorized SSH
 identity available in your project, try asking “Check this project with dotenc doctor.”
@@ -56,8 +58,6 @@ For Claude Code, Cursor, OpenCode, and other compatible agents, install the
 ```bash
 npx skills add dotenc/skills --skill dotenc
 ```
-
-[![dotenc on skills.sh](https://skills.sh/b/dotenc/skills)](https://skills.sh/dotenc/skills/dotenc)
 
 <a id="table-of-contents"></a>
 
