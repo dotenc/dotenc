@@ -561,7 +561,7 @@ stable regular file is required; and marks the report incomplete instead of
 continuing past a failed bound. Incomplete evidence exits `2` and must not be
 converted into confident recovery advice.
 
-The command is read-only and offline. It does not edit keys, encrypted
+The default diagnostic scan is read-only and offline. It does not edit keys, encrypted
 environments, Git configuration, attributes, home configuration, the index, or
 the worktree. It does not fetch Git history, invoke a key provider, open an
 authorization prompt, or write/remove provider locator-cache entries. Recovery
@@ -584,7 +584,7 @@ bounded locator presence and never calls `op`. Passwordless local private keys
 necessarily enter process memory for the unwrap, inside the same
 developer-machine trust boundary as ordinary decryption.
 
-Doctor never decrypts `encryptedContent`, materializes dotenv variables, or
+The diagnostic scan never decrypts `encryptedContent`, materializes dotenv variables, or
 reads a plaintext `.env` file's contents. It inspects only plaintext filenames,
 file type, and local Git tracked/ignored state. JSON and human reports exclude
 plaintext names and values, plaintext contents, ciphertext, wrapped keys,
@@ -671,6 +671,17 @@ materializing the whole directory. Traversal limits directories, directory entri
 entries, files, individual file bytes, total bytes, selected secret names, and
 reported paths. Any unsafe entry, race, read failure, or exceeded bound makes
 the report incomplete and exits `2` instead of producing a clean result.
+
+### Explicit format migration
+
+`dotenc doctor --migrate` authenticates each selected legacy file using its
+original format and logical name. It encrypts the same plaintext in memory
+with a fresh UUIDv4 and IV, preserves the data key and all recipient wrappers,
+and atomically replaces the source after checking for changes. Migration uses
+an authorized decryption key and may access the configured 1Password provider.
+Each successfully saved file can be used immediately. Doctor reports failed
+files by project-relative path and returns a nonzero exit status.
+`dev` and `run` issue a migration hint on stderr when loading legacy files.
 
 ### Duplicate environment IDs
 

@@ -77,10 +77,12 @@ Enable consistent dotenc usage in monorepos and subfolders with:
 - No personal profile is healthy. Multiple accessible profiles are also
   healthy and are reported as information because interactive `dev` will
   prompt for a choice.
-- Doctor is read-only and offline: it never fetches Git history, invokes a key
+- The default diagnostic scan is read-only and offline: it never fetches Git history, invokes a key
   provider, mutates project or local configuration, reads plaintext `.env`
   contents, or decrypts encrypted environment content. It validates bounded
   envelopes and unwraps matching data-key copies only.
+- `doctor --migrate` upgrades legacy files in the selected scope. With
+  `--profile`, it upgrades only that profile’s layers.
 
 ---
 

@@ -9,6 +9,10 @@ import { editCommand } from "../commands/env/edit"
 import { reidentifyCommand } from "../commands/env/reidentify"
 import { createDataKey, encryptData } from "../helpers/crypto"
 import { decryptEnvironment } from "../helpers/decryptEnvironment"
+import {
+	createDoctorReport,
+	migrateDoctorEnvironments,
+} from "../helpers/doctor"
 import { encryptDataKey } from "../helpers/encryptDataKey"
 import { encryptEnvironment } from "../helpers/encryptEnvironment"
 import { getEnvironmentByName } from "../helpers/getEnvironmentByName"
@@ -186,6 +190,42 @@ describe("editCommand", () => {
 			JSON.parse(tmpRaw).id,
 		)
 	})
+	test("doctor migrates valid legacy files, reports a failed authentication and can be retried", async () => {
+		const sourcePath = path.join(workspace, ".env.test.enc")
+		const original = await fs.readFile(sourcePath)
+		const invalidPath = path.join(workspace, ".env.wrong-name.enc")
+		await fs.copyFile(sourcePath, invalidPath)
+		const preview = await createDoctorReport({ invocationDir: workspace })
+		expect(
+			preview.findings.find((f) => f.id === "repository.legacy-format")?.paths,
+		).toEqual([".env.test.enc", ".env.wrong-name.enc"])
+		expect(await fs.readFile(sourcePath)).toEqual(original)
+
+		const result = await migrateDoctorEnvironments({ invocationDir: workspace })
+		expect(result.exitCode).toBe(1)
+		expect(
+			result.passed.find((f) => f.id === "repository.migrated")?.paths,
+		).toEqual([".env.test.enc"])
+		expect(
+			result.findings.find((f) => f.id === "repository.migration-failed")
+				?.paths,
+		).toEqual([".env.wrong-name.enc"])
+		expect(await fs.readFile(invalidPath)).toEqual(original)
+		const migrated = await fs.readFile(sourcePath)
+		const parsed = JSON.parse(migrated.toString())
+		expect(parsed.version).toBe(3)
+		expect(parsed.keys).toEqual(JSON.parse(original.toString()).keys)
+		expect(await decryptEnvironment("test")).toBe("ORIGINAL=1\n")
+		expect(JSON.stringify(result)).not.toContain("ORIGINAL=1")
+
+		await fs.unlink(invalidPath)
+		const retry = await migrateDoctorEnvironments({ invocationDir: workspace })
+		expect(
+			retry.findings.every((f) => f.id !== "repository.migration-failed"),
+		).toBe(true)
+		expect(await fs.readFile(sourcePath)).toEqual(migrated)
+	})
+
 	test("reidentifies only the selected copy, preserving plaintext and recipient wrappers", async () => {
 		await expect(reidentifyCommand("../bad")).rejects.toThrow(
 			"Invalid environment name",

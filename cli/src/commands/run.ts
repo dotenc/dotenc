@@ -70,6 +70,7 @@ export const runCommand = async (
 
 	let failureCount = 0
 	const failedEnvironments = new Set<string>()
+	const legacyEnvironments = new Set<string>()
 	const ownsDecryptionContext = options.decryptionContext === undefined
 	const decryptionContext =
 		options.decryptionContext ?? createDecryptEnvironmentDataContext()
@@ -79,6 +80,7 @@ export const runCommand = async (
 				environments.map(async (envName) => {
 					let merged: Record<string, string> = {}
 					let foundAtAnyLevel = false
+					let hasLegacyLayer = false
 
 					for (const dir of dirs) {
 						const filePath = path.join(dir, `.env.${envName}.enc`)
@@ -96,6 +98,7 @@ export const runCommand = async (
 								envJson,
 								decryptionContext,
 							)
+							if (envJson.version !== 3) hasLegacyLayer = true
 						} catch (error: unknown) {
 							console.error(
 								error instanceof Error
@@ -120,6 +123,7 @@ export const runCommand = async (
 						return {}
 					}
 
+					if (hasLegacyLayer) legacyEnvironments.add(envName)
 					return merged
 				}),
 			)
@@ -194,6 +198,16 @@ export const runCommand = async (
 			`${chalk.red("Error:")} command ${chalk.cyan(command)} was not found on the original PATH.`,
 		)
 		process.exit(1)
+	}
+
+	if (legacyEnvironments.size > 0) {
+		const names = [...legacyEnvironments].sort().join(", ")
+		const migrate = options.localOnly
+			? "dotenc doctor --local-only --migrate"
+			: "dotenc doctor --migrate"
+		console.error(
+			`${chalk.yellow("Warning:")} Loaded legacy environment format in ${names}. Upgrade to v3 with ${migrate}.`,
+		)
 	}
 
 	const child = spawn(executable, args, {

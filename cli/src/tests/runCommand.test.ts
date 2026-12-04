@@ -163,7 +163,10 @@ describe("runCommand", () => {
 
 			expect(parseEnv).toHaveBeenCalledWith("API_KEY=abc123")
 			expect(capturedEnv?.API_KEY).toBe("abc123")
-			expect(errSpy).not.toHaveBeenCalled()
+			expect(errSpy).toHaveBeenCalledTimes(1)
+			expect(String(errSpy.mock.calls[0][0])).toContain(
+				"staging. Upgrade to v3 with dotenc doctor --migrate",
+			)
 
 			if (!exitHandler)
 				throw new Error("Expected exit handler to be registered")

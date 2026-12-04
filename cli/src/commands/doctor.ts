@@ -6,11 +6,13 @@ import {
 	DoctorInvocationError,
 	type DoctorOptions,
 	type DoctorReport,
+	migrateDoctorEnvironments,
 } from "../helpers/doctor"
 import { validateEnvironmentName } from "../helpers/validateEnvironmentName"
 
 export type DoctorCommandOptions = Omit<DoctorOptions, "invocationDir"> & {
 	json?: boolean
+	migrate?: boolean
 }
 
 const posixShellArgument = (argument: string) => {
@@ -134,7 +136,9 @@ export const createDoctorFailureReport = (
 export const doctorCommand = async (options: DoctorCommandOptions = {}) => {
 	let report: DoctorReport
 	try {
-		report = await createDoctorReport(options)
+		report = options.migrate
+			? await migrateDoctorEnvironments(options)
+			: await createDoctorReport(options)
 	} catch (error) {
 		const invalidInvocation = error instanceof DoctorInvocationError
 		report = createDoctorFailureReport(

@@ -49,9 +49,9 @@ Notes:
 - Clear owned data-key buffers in `finally` after encryption as well as decryption; validate success and failure paths without logging key bytes.
 - Keep `SECURITY.md` in sync with the implementation. Update it whenever you change cryptographic algorithms, key handling, file permissions, input validation, command execution, or the installation flow.
 - V3 binds the per-file UUIDv4 as AAD. Preserve it across saves and moves.
-  Use `env rename` for legacy files. A changed edit or legacy rename upgrades
-  them. Doctor reports duplicate IDs and `env reidentify` repairs the selected copy.
-  Keep `dotenc dev` read-only for legacy profiles.
+  Legacy files upgrade on edit, rename, or explicit `doctor --migrate`.
+  Keep plain doctor scans read-only. `dev` and `run` warn once on stderr when
+  loading legacy files. Doctor reports duplicate IDs and `env reidentify` repairs the selected copy.
 
 CLI packaging gotcha (important):
 
@@ -137,7 +137,7 @@ Coverage:
 - `docs/plans/artifact-doctor.md` — artifact scanner contract, encoding/compression limits, redaction, and pre-release acceptance checks; keep incomplete scans distinct from successful scans.
 - Store per-run security reports, evidence, and operational review guidance
   outside this repository. Keep docs-site PR delivery separate.
-- `docs/plans/dotenc-doctor.md` — authoritative read-only doctor contract, finding and exit semantics, JSON redaction, and repair boundary.
+- `docs/plans/dotenc-doctor.md` — doctor diagnostics and opt-in format migration, finding and exit semantics, JSON redaction, and repair boundary.
 - `docs/plans/documentation-site.md` — docs framework decision, GitHub Pages integration, README migration, and skill-link compatibility.
 
 ## Release / Versioning Notes

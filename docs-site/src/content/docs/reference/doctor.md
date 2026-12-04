@@ -22,7 +22,7 @@ healthy; doctor reports that `dotenc dev` will prompt in an interactive
 terminal. Warnings remain exit `0` by default so normal developer flow stays
 usable; add `--strict` when warnings should fail automation.
 
-Doctor is read-only and offline. It does not repair files, fetch Git history,
+The default diagnostic scan is read-only and offline. It does not repair files, fetch Git history,
 invoke 1Password, open an authorization prompt, or decrypt environment
 content. It checks bounded envelope metadata and matching wrapped data keys in
 memory, zeroes unwrapped keys, and inspects plaintext `.env` filenames and Git
@@ -64,6 +64,26 @@ to guess. A fresh `dotenc env create personal.<profile>` suggestion appears
 only when complete, non-shallow local history finds no recoverable revision,
 and the message states that the new environment starts empty and cannot
 recover old values. Doctor never fetches history to change that conclusion.
+
+## Upgrade legacy files to v3
+
+Plain `dotenc doctor` lists the eligible legacy files. To give each one a
+stable ID and keep its current filename, run:
+
+```bash
+dotenc doctor --migrate
+```
+
+The default scope includes the current directory and its ancestors up to the
+project root. Use `--local-only` for the current directory, `--all` for the
+whole project, or `--profile alice` for the `personal.alice` layers in scope.
+Upgrade shared readers before migrating. Each file needs an authorized key.
+Migration may request access through 1Password. It preserves contents and all
+recipient entries. If a file fails, doctor names it and returns a nonzero
+status. Rerun the same command to retry. Files already on v3 keep their IDs.
+
+`dotenc dev` and `dotenc run` print one warning to stderr when they load
+legacy files. Your command still runs, including under `--strict`.
 
 ## Copied environments with the same ID
 

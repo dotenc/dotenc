@@ -101,6 +101,8 @@ describe("artifact doctor CLI integration", () => {
 			["--profile=private-profile", "artifacts", "output", "--json"],
 			["--profile", "private-profile", "artifacts", "output", "--json"],
 			["artifacts", "output", "--all", "--json"],
+			["--migrate", "artifacts", "output", "--json"],
+			["artifacts", "output", "--migrate", "--json"],
 			["artifacts", "output", "extra-private-argument", "--json"],
 		].map((args) => ({ args })),
 	)("returns sanitized artifact JSON for invalid arguments %j", async ({

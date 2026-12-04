@@ -294,7 +294,12 @@ const doctor = program
 	)
 	.addOption(new Option("--json", "output versioned machine-readable JSON"))
 	.addOption(new Option("--strict", "treat diagnostic warnings as failures"))
-	.description("diagnose local dotenc state without changing it")
+	.addOption(
+		new Option("--migrate", "upgrade legacy environment files in scope to v3"),
+	)
+	.description(
+		"diagnose local dotenc state and optionally migrate legacy environments",
+	)
 	.action(doctorCommand)
 
 const doctorArtifacts = doctor
@@ -325,11 +330,12 @@ const doctorArtifacts = doctor
 		if (
 			parentOptions.profile !== undefined ||
 			parentOptions.localOnly === true ||
-			parentOptions.all === true
+			parentOptions.all === true ||
+			parentOptions.migrate === true
 		) {
 			reportArtifactDoctorInvocationError(
 				commandOptions,
-				"Artifact scans cannot be combined with profile or repository-scope doctor options.",
+				"Artifact scans cannot be combined with profile, repository-scope, or migration options.",
 			)
 			return
 		}
