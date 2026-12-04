@@ -24,11 +24,13 @@ missing pages return the shared 404 document with status 404.
 
 ## Content ownership
 
-- `src/content/docs/`: canonical workflow pages extracted from the old README,
-  quick start, agent guidance, and reference explanations.
-- `scripts/sources.ts`: explicit map of existing guides and security/extension
-  documents to public routes. These retain their original canonical source and
-  GitHub URLs. Site output rewrites their repository-relative Markdown links.
+- `src/content/docs/` holds the authored public guides. The path within the
+  collection determines the public route and Markdown export URL.
+- The root security policy and VS Code extension README also serve GitHub and
+  the extension marketplace. The site imports these two sources at build time.
+- Former guide paths in `docs/` link to the published guide, its Markdown
+  export, and the source in the same checkout. Their mapping in
+  `scripts/sources.ts` also resolves legacy links in imported Markdown.
 - `cli/src/program.ts`: the generated command reference comes from actual CLI
   `--help` subprocesses running in an empty temporary home. Machine interfaces
   are included; development-only mock commands are excluded.

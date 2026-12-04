@@ -1,10 +1,13 @@
 import { posix } from "node:path"
 import anchors from "../legacy-anchors.json"
-import { sources } from "./sources"
+import { legacyGuideRoutes, sources } from "./sources"
 
 const repo = "https://github.com/dotenc/dotenc/blob/main/"
 const published = new Map<string, string>(
-	sources.map(({ file, slug }) => [file, `/docs/${slug}/`]),
+	[
+		...Object.entries(legacyGuideRoutes),
+		...sources.map(({ file, slug }) => [file, slug]),
+	].map(([file, slug]) => [file, `/docs/${slug}/`]),
 )
 const fragments = anchors as Record<string, string>
 
@@ -16,6 +19,8 @@ export function documentationLink(href: string, source: string): string {
 	)
 		return href
 	let target = href
+	if (target.startsWith("https://dotenc.org/docs/"))
+		return target.slice("https://dotenc.org".length)
 	if (target.startsWith(repo)) target = `/${target.slice(repo.length)}`
 	else if (target.startsWith("https://github.com/dotenc/dotenc#"))
 		target = `/README.md#${target.split("#")[1]}`

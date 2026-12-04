@@ -1,32 +1,19 @@
-/** Explicit publication list: plans, audit logs, and internal runbooks stay on GitHub. */
+export const legacyGuideRoutes = {
+	"docs/INSTALLATION.md": "getting-started/installation",
+	"docs/GITHUB_ACTIONS.md": "ci/github-actions",
+	"docs/EXPO_EAS.md": "ci/expo-eas",
+	"docs/VERCEL.md": "ci/vercel",
+	"docs/NETLIFY.md": "ci/netlify",
+	"docs/CLOUDFLARE.md": "ci/cloudflare",
+	"docs/COOLIFY.md": "ci/coolify",
+	"docs/RAILPACK.md": "ci/railpack",
+	"docs/NIXPACKS.md": "ci/nixpacks",
+	"docs/OCI_IMAGE.md": "ci/containers",
+	"docs/LINUX_PACKAGES.md": "reference/linux-packages",
+} as const
+
+/** Documents with a separate repository or package entry point. */
 export const sources = [
-	{
-		file: "docs/INSTALLATION.md",
-		slug: "getting-started/installation",
-		title: "Installation",
-	},
-	{
-		file: "docs/GITHUB_ACTIONS.md",
-		slug: "ci/github-actions",
-		title: "GitHub Actions",
-	},
-	{ file: "docs/EXPO_EAS.md", slug: "ci/expo-eas", title: "Expo / EAS" },
-	{ file: "docs/VERCEL.md", slug: "ci/vercel", title: "Vercel" },
-	{ file: "docs/NETLIFY.md", slug: "ci/netlify", title: "Netlify" },
-	{ file: "docs/CLOUDFLARE.md", slug: "ci/cloudflare", title: "Cloudflare" },
-	{ file: "docs/COOLIFY.md", slug: "ci/coolify", title: "Coolify" },
-	{ file: "docs/RAILPACK.md", slug: "ci/railpack", title: "Railpack" },
-	{ file: "docs/NIXPACKS.md", slug: "ci/nixpacks", title: "Nixpacks" },
-	{
-		file: "docs/OCI_IMAGE.md",
-		slug: "ci/containers",
-		title: "Container images",
-	},
-	{
-		file: "docs/LINUX_PACKAGES.md",
-		slug: "reference/linux-packages",
-		title: "Linux packages",
-	},
 	{
 		file: "vscode-extension/README.md",
 		slug: "integrations/vscode",

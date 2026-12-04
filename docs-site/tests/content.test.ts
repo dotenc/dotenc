@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { existsSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { documentationLink, rewriteMarkdown } from "../scripts/links"
-import { sources } from "../scripts/sources"
+import { legacyGuideRoutes, sources } from "../scripts/sources"
 
 const root = resolve(import.meta.dir, "../..")
 test("repository links resolve to mounted pages and preserved internal references", () => {
@@ -43,6 +43,16 @@ test("every published imported page has a unique route and an existing canonical
 		expect(existsSync(resolve(root, file))).toBe(true)
 		expect(file).not.toContain("docs/plans/")
 		expect(file).not.toContain("docs/security/")
+	}
+})
+test("legacy guides point to native docs pages and their Markdown exports", () => {
+	for (const [file, slug] of Object.entries(legacyGuideRoutes)) {
+		const page = `docs-site/src/content/docs/${slug}.md`
+		expect(existsSync(resolve(root, page))).toBe(true)
+		const pointer = readFileSync(resolve(root, file), "utf8")
+		expect(pointer).toContain(`(https://dotenc.org/docs/${slug}/)`)
+		expect(pointer).toContain(`(https://dotenc.org/docs/markdown/${slug}.md)`)
+		expect(pointer).toContain(`(../${page})`)
 	}
 })
 test("installed skill entry points remain available", () => {

@@ -3,9 +3,10 @@
 Use Bun from the repository root. This workspace builds static Starlight pages
 mounted at `/docs/` inside the existing GitHub Pages artifact.
 
-- Author workflow pages in `src/content/docs/`. Existing provider guides,
-  installation, extension README, and SECURITY.md remain canonical outside this
-  workspace; `scripts/sources.ts` explicitly lists their generated site views.
+- Author public guides in `src/content/docs/` at the path of their published route.
+  The former guide paths in `docs/` are short pointers for existing links.
+  The site imports the root security policy and VS Code extension README from
+  their repository and package locations.
   Use standard Markdown headings for important notes in shared guides. GitHub
   alert markers such as `[!IMPORTANT]` render as literal text on the site.
 - Never edit or commit `src/content/docs/imported/`, `public/`, `.astro/`, or

@@ -3,9 +3,9 @@
 Researched 2026-09-24. Implemented on the documentation branch on 2026-09-25;
 publication and the skill/plugin link release remain pending PR review.
 
-Implementation uses an explicit list of canonical provider/security sources in
-`docs-site/scripts/sources.ts`, generating their site views without moving the
-original files. README guidance now lives in `docs-site/src/content/docs/`.
+Public guides live in `docs-site/src/content/docs/`. Former provider and
+installation guide paths in `docs/` link to their new locations. The site
+imports the root security policy and VS Code extension README.
 The CLI reference is generated from actual help, and the site exports Markdown
 plus `llms.txt`. See `docs-site/README.md` for current maintenance commands.
 

@@ -29,7 +29,7 @@ needed to execute it.
 
 Status: implemented by [cli/Dockerfile](../cli/Dockerfile) and published by the
 release workflow after CLI version bumps or an image-only manual dispatch.
-Usage guidance lives in the [OCI image guide](./OCI_IMAGE.md).
+Usage guidance lives in the [OCI image guide](https://dotenc.org/docs/ci/containers/).
 
 Shipped variants:
 
@@ -250,7 +250,7 @@ References:
 
 ## Cloudflare helpers
 
-Supported today: the [Cloudflare runbook](./CLOUDFLARE.md) documents the
+Supported today: the [Cloudflare runbook](https://dotenc.org/docs/ci/cloudflare/) documents the
 existing CLI composition paths for static Pages Git builds, Pages Direct
 Upload, Workers Builds, and external Wrangler deployments. It keeps build-time
 decryption separate from provider-native runtime secrets and does not claim an
