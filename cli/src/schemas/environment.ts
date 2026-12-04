@@ -48,16 +48,31 @@ const recipientSchema = z
 	})
 	.strict()
 
+const contentFields = {
+	keys: z
+		.array(recipientSchema)
+		.min(1)
+		.max(ENVIRONMENT_DIFF_LIMITS.maxRecipientsPerEnvironment),
+	encryptedContent: canonicalBase64(ENVIRONMENT_DIFF_LIMITS.maxFileBytes),
+}
+
 export const environmentSchema = z
-	.object({
-		version: z.union([z.literal(1), z.literal(2)]).optional(),
-		keys: z
-			.array(recipientSchema)
-			.min(1)
-			.max(ENVIRONMENT_DIFF_LIMITS.maxRecipientsPerEnvironment),
-		encryptedContent: canonicalBase64(ENVIRONMENT_DIFF_LIMITS.maxFileBytes),
-	})
-	.strict()
+	.union([
+		z.strictObject({
+			version: z.union([z.literal(1), z.literal(2)]).optional(),
+			...contentFields,
+		}),
+		z.strictObject({
+			version: z.literal(3),
+			id: z
+				.string()
+				.length(36)
+				.regex(
+					/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+				),
+			...contentFields,
+		}),
+	])
 	.superRefine((environment, context) => {
 		const names = new Set<string>()
 		const fingerprints = new Set<string>()

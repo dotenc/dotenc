@@ -122,7 +122,24 @@ describe("getEnvironmentByPath", () => {
 		}
 
 		for (const [name, value] of [
-			["version", { ...base, version: 3 }],
+			["version", { ...base, version: 4 }],
+			["missing-id", { ...base, version: 3 }],
+			[
+				"id-on-legacy",
+				{ ...base, version: 2, id: "10000000-1000-4000-8000-100000000000" },
+			],
+			[
+				"wrong-uuid-version",
+				{ ...base, version: 3, id: "10000000-1000-7000-8000-100000000000" },
+			],
+			[
+				"wrong-uuid-variant",
+				{ ...base, version: 3, id: "10000000-1000-4000-c000-100000000000" },
+			],
+			[
+				"uppercase",
+				{ ...base, version: 3, id: "A0000000-1000-4000-8000-100000000000" },
+			],
 			["extra", { ...base, unexpected: true }],
 			["base64", { ...base, encryptedContent: "Zg" }],
 		] as const) {

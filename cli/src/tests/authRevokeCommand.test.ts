@@ -21,6 +21,10 @@ mock.module("../prompts/choosePublicKey", () => ({ choosePublicKeyPrompt }))
 mock.module("../helpers/decryptEnvironment", () => ({
 	decryptEnvironment,
 	decryptEnvironmentData: decryptEnvironment,
+	loadDecryptedEnvironment: async (name: string) => ({
+		environment: { version: 2 },
+		content: await decryptEnvironment(name),
+	}),
 }))
 mock.module("../helpers/getPublicKeyByName", () => ({ getPublicKeyByName }))
 mock.module("../helpers/encryptEnvironment", () => ({ encryptEnvironment }))
@@ -57,6 +61,7 @@ describe("revokeCommand", () => {
 		expect(encryptEnvironment).toHaveBeenCalledWith("staging", "TOKEN=secret", {
 			revokePublicKeys: ["bob"],
 			baseDir: CWD,
+			sourceEnvironment: { version: 2 },
 		})
 		cwdSpy.mockRestore()
 	})

@@ -272,7 +272,13 @@ const canonicalAccessDiff = (value: unknown): AccessDiff => {
 const canonicalEnvironment = (value: unknown): EnvironmentDiff => {
 	if (
 		!isRecord(value) ||
-		!hasExactKeys(value, ["path", "name", "status", "variables", "access"]) ||
+		!hasExactKeys(
+			value,
+			["path", "name", "status", "variables", "access"],
+			["identityChanged"],
+		) ||
+		(Object.hasOwn(value, "identityChanged") &&
+			(value.identityChanged !== true || value.status !== "modified")) ||
 		!boundedText(value.path, ENVIRONMENT_DIFF_LIMITS.maxPathBytes) ||
 		!boundedText(value.name, ENVIRONMENT_DIFF_LIMITS.maxEnvironmentNameBytes) ||
 		(value.status !== "added" &&
@@ -295,6 +301,7 @@ const canonicalEnvironment = (value: unknown): EnvironmentDiff => {
 		path: neutralizeFormatControls(value.path),
 		name: neutralizeFormatControls(value.name),
 		status: value.status,
+		...(value.identityChanged === true && { identityChanged: true as const }),
 		variables: canonicalVariableDiff(value.variables),
 		access: canonicalAccessDiff(value.access),
 	}
@@ -388,6 +395,7 @@ const environmentStatus = (status: EnvironmentDiff["status"]): string => {
 
 const isDataKeyRotation = (environment: EnvironmentDiff): boolean =>
 	environment.status === "modified" &&
+	!environment.identityChanged &&
 	environment.variables.status === "available" &&
 	environment.variables.added.length === 0 &&
 	environment.variables.changed.length === 0 &&
@@ -426,6 +434,8 @@ const addEnvironment = (
 	}
 	if (!builder.add()) return false
 	if (isDataKeyRotation(environment)) return true
+	if (environment.identityChanged && !builder.add("Environment ID changed."))
+		return false
 	if (!builder.add("#### Variables")) return false
 	if (!builder.add()) return false
 

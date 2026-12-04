@@ -122,12 +122,9 @@ export const authPurgeCommand = async (publicKeyName: string, yes: boolean) => {
 	// Prove that every affected envelope can be decrypted before changing any of
 	// them. This keeps an unavailable key or corrupt wrapper from turning a purge
 	// into a false success.
-	const preparedEnvironments: {
-		name: string
-		filePath: string
-		dir: string
+	const preparedEnvironments: ((typeof revocableEnvs)[number] & {
 		content: string
-	}[] = []
+	})[] = []
 	const preflightFailures: string[] = []
 	const decryptionContext = createDecryptEnvironmentDataContext()
 
@@ -139,12 +136,7 @@ export const authPurgeCommand = async (publicKeyName: string, yes: boolean) => {
 					envFile.environment,
 					decryptionContext,
 				)
-				preparedEnvironments.push({
-					name: envFile.name,
-					filePath: envFile.filePath,
-					dir: envFile.dir,
-					content,
-				})
+				preparedEnvironments.push({ ...envFile, content })
 			} catch {
 				preflightFailures.push(
 					`${envFile.name} (${path.relative(projectRoot, envFile.dir) || "."})`,
@@ -171,6 +163,7 @@ export const authPurgeCommand = async (publicKeyName: string, yes: boolean) => {
 		try {
 			await encryptEnvironment(envFile.name, envFile.content, {
 				revokePublicKeyFingerprints: [targetFingerprint],
+				sourceEnvironment: envFile.environment,
 				baseDir: envFile.dir,
 			})
 			successCount++

@@ -129,7 +129,7 @@ The native integration must meet all of these before accepting real secrets:
 7. Decryption and mutation must require an explicitly trusted target worktree.
    Verify this per host/root; global extension execution permissions alone do
    not establish project trust. Do not enable `trust_all_worktrees` as setup.
-8. Preserve environment-name AAD and exact target identity. Validate paths,
+8. Preserve the existing v3 ID and use the CLI’s version-specific AAD. Bind the save to the exact target. Validate paths,
    names, symlinks and directory boundaries; use the environment file's directory
    as cwd, not a guessed project root. Reject unsupported targets clearly.
 9. Preserve content bytes supported by the UTF-8 protocol, including CRLF,
@@ -148,8 +148,9 @@ proof that every requirement above is already enforced there.
 
 The current decrypt JSON response is `{ ok: true, content, grantedUsers }`.
 Encrypt accepts plaintext on stdin and returns `{ ok: true }`. Neither exposes
-a revision token or `--if-match`. The inspected encryption helper uses
-`fs.writeFile` directly; it does not implement a locked atomic replacement.
+a revision token or `--if-match`. The encryption helper checks the loaded envelope and publishes a complete ciphertext
+file under a per-file lock. External editors still need a token from the initial read
+to detect an intervening change before starting a later save.
 These are confirmed local gaps, not features to assume from previous plans.
 
 Before stable native editing, specify and implement a backward-compatible

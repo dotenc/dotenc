@@ -538,8 +538,6 @@ const parseEnvironment = (content: string): ParsedEnvironmentSide => {
 	if (
 		jsonScan.hasDuplicates ||
 		!isPlainRecord(raw) ||
-		!hasExactKeys(raw, ["keys", "encryptedContent"], ["version"]) ||
-		(raw.version !== undefined && raw.version !== 1 && raw.version !== 2) ||
 		!hasValidRecipientWrapping(raw) ||
 		!isCanonicalBase64(
 			raw.encryptedContent,
@@ -983,9 +981,18 @@ export const createEnvironmentDiffReport = async (
 			])
 			const variables = createVariableDiff(baseVariables, headVariables)
 			const access = createAccessDiff(baseParsed, headParsed)
+			const base = baseParsed?.environment
+			const head = headParsed?.environment
+			const identityChanged =
+				base?.status === "valid" &&
+				head?.status === "valid" &&
+				(base.value.version === 3 || head.value.version === 3) &&
+				(base.value.version === 3 ? base.value.id : undefined) !==
+					(head.value.version === 3 ? head.value.id : undefined)
 
 			if (
 				status === "modified" &&
+				!identityChanged &&
 				variables.status === "available" &&
 				access.status === "available" &&
 				!hasVariableChanges(variables) &&
@@ -1004,6 +1011,7 @@ export const createEnvironmentDiffReport = async (
 			environments.push({
 				path: filePath,
 				name: environmentName,
+				...(identityChanged && { identityChanged: true as const }),
 				status,
 				variables,
 				access,

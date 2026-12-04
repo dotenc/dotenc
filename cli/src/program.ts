@@ -26,6 +26,7 @@ import { envDeleteCommand } from "./commands/env/delete"
 import { editCommand } from "./commands/env/edit"
 import { encryptCommand } from "./commands/env/encrypt"
 import { envListCommand } from "./commands/env/list"
+import { reidentifyCommand } from "./commands/env/reidentify"
 import { envRenameCommand } from "./commands/env/rename"
 import { rotateCommand } from "./commands/env/rotate"
 
@@ -128,6 +129,14 @@ env
 	.action((env, options) =>
 		rotateCommand(env, options.all ?? false, options.yes ?? false),
 	)
+
+env
+	.command("reidentify")
+	.argument("<environment>", "the copy to assign a new ID")
+	.description(
+		"assign a fresh UUID to a v3 environment while preserving its contents and recipients",
+	)
+	.action(reidentifyCommand)
 
 env
 	.command("rename")
@@ -263,30 +272,39 @@ program
 	})
 	.action((command, args, options) => devCommand(command, args, options))
 
-const doctor = program
-	.command("doctor")
-	.exitOverride()
-	.addOption(
-		new Option(
-			"--profile <name>",
-			"diagnose the personal.<name> profile suffix",
-		).conflicts("all"),
+const withDoctorOptions = (command: Command) =>
+	command
+		.exitOverride()
+		.addOption(
+			new Option(
+				"--profile <name>",
+				"select the personal.<name> profile suffix",
+			).conflicts("all"),
+		)
+		.addOption(
+			new Option(
+				"--local-only",
+				"include only the current directory",
+			).conflicts("all"),
+		)
+		.addOption(
+			new Option(
+				"--all",
+				"include files recursively from the project root",
+			).conflicts(["localOnly", "profile"]),
+		)
+		.addOption(new Option("--json", "output versioned machine-readable JSON"))
+		.addOption(new Option("--strict", "treat diagnostic warnings as failures"))
+
+const doctor = withDoctorOptions(program.command("doctor"))
+	.description("diagnose local dotenc state")
+	.action((options) => doctorCommand(options))
+
+const doctorMigrate = withDoctorOptions(doctor.command("migrate"))
+	.description("upgrade legacy environment files in scope to v3")
+	.action((options) =>
+		doctorCommand({ ...doctor.opts(), ...options }, "doctor migrate"),
 	)
-	.addOption(
-		new Option("--local-only", "diagnose only the current directory").conflicts(
-			"all",
-		),
-	)
-	.addOption(
-		new Option("--all", "recursively diagnose the project root").conflicts([
-			"localOnly",
-			"profile",
-		]),
-	)
-	.addOption(new Option("--json", "output versioned machine-readable JSON"))
-	.addOption(new Option("--strict", "treat diagnostic warnings as failures"))
-	.description("diagnose local dotenc state without changing it")
-	.action(doctorCommand)
 
 const doctorArtifacts = doctor
 	.command("artifacts")
@@ -329,8 +347,8 @@ const doctorArtifacts = doctor
 
 const doctorJsonRequested =
 	process.argv[2] === "doctor" && process.argv.slice(3).includes("--json")
-const doctorArtifactsRequested = (() => {
-	if (process.argv[2] !== "doctor") return false
+const doctorSubcommand = (() => {
+	if (process.argv[2] !== "doctor") return
 	const args = process.argv.slice(3)
 	for (let index = 0; index < args.length; index += 1) {
 		const argument = args[index]
@@ -338,15 +356,16 @@ const doctorArtifactsRequested = (() => {
 			index += 1
 			continue
 		}
-		// Classify invalid artifact invocations too, before Commander reports
-		// unknown options. Keep their errors in the sanitized artifact format.
+		// Keep parse errors in the requested subcommand’s report format.
 		if (argument?.startsWith("-")) continue
-		return argument === "artifacts"
+		return argument === "artifacts" || argument === "migrate"
+			? argument
+			: undefined
 	}
-	return false
 })()
-if (doctorJsonRequested || doctorArtifactsRequested) {
+if (doctorJsonRequested || doctorSubcommand === "artifacts") {
 	doctor.configureOutput({ writeErr: () => {} })
+	doctorMigrate.configureOutput({ writeErr: () => {} })
 	doctorArtifacts.configureOutput({ writeErr: () => {} })
 }
 
@@ -504,7 +523,7 @@ try {
 		if (error.exitCode === 0) process.exit(0)
 		if (process.argv[2] === "doctor") {
 			if (doctorJsonRequested) {
-				if (doctorArtifactsRequested) {
+				if (doctorSubcommand === "artifacts") {
 					console.log(
 						renderArtifactDoctorJson(
 							createArtifactDoctorFailureReport(
@@ -528,11 +547,12 @@ try {
 									json: true,
 								},
 								"invocation.invalid",
+								doctorSubcommand === "migrate" ? "doctor migrate" : "doctor",
 							),
 						),
 					)
 				}
-			} else if (doctorArtifactsRequested) {
+			} else if (doctorSubcommand === "artifacts") {
 				reportArtifactDoctorInvocationError(
 					{},
 					"The artifact doctor invocation is invalid. Use doctor artifacts --help for usage.",

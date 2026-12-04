@@ -100,6 +100,29 @@ const realEncryptedEnvironment = async ({
 }
 
 describe("createEnvironmentDiffReport", () => {
+	test("reports an ID migration or replacement at the same path without exposing the ID", async () => {
+		const filePath = ".env.staging.enc"
+		const legacy = encryptedEnvironment({ plaintext: "A=b" })
+		const id = crypto.randomUUID()
+		const current = JSON.stringify({ ...JSON.parse(legacy), version: 3, id })
+		const other = JSON.stringify({
+			...JSON.parse(current),
+			id: crypto.randomUUID(),
+		})
+		for (const base of [legacy, other]) {
+			const report = await createReport({
+				base: [{ path: filePath, content: base }],
+				head: [{ path: filePath, content: current }],
+			})
+			expect(report.environments[0]).toMatchObject({
+				identityChanged: true,
+				status: "modified",
+				variables: { status: "available" },
+			})
+			expect(JSON.stringify(report)).not.toContain(id)
+		}
+	})
+
 	test("reports only added, changed, and removed variable names", async () => {
 		const report = await createReport({
 			base: [

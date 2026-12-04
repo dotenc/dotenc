@@ -922,7 +922,7 @@ describe("decryptEnvironmentData", () => {
 		await expect(
 			reencryptEnvironmentData(
 				"alice",
-				"personal.alice",
+				{ version: 3, id: crypto.randomUUID() },
 				makeEnvironment("fp-match"),
 				deps,
 			),

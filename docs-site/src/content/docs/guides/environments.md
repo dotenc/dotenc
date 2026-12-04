@@ -12,10 +12,17 @@ dotenc env create [environment]
 This command creates a new encrypted environment file under the specified name (e.g., `.env.development.enc`). Your `personal.<profile>` environment is created automatically during `init`.
 Environment names may contain letters, numbers, dots (`.`), hyphens (`-`), and underscores (`_`).
 
-New and rewritten environments use format version 2, which binds the logical
-environment name to the ciphertext. Existing version 1 envelopes remain
-readable, but renaming a version 2 file requires decrypting and re-encrypting it
-under the new name.
+New environments use format v3. Each file gets its own UUIDv4, including
+same-named files in different directories. Upgrade the CLI on developer
+machines, CI runners, and in editor integrations before sharing v3 files.
+Readers released before v3 reject the new format.
+
+A changed `dotenc env edit` session upgrades a legacy file on save. An
+unchanged or cancelled session leaves the file as it was. A full replacement
+through `env encrypt --stdin`, including a VS Code save, also writes v3.
+To upgrade in place without editing, use `dotenc doctor migrate`.
+`dev` and `run` print a warning when they load a legacy environment.
+See the [rename guide](/docs/guides/rename/) to move an older file without editing it.
 
 In a monorepo, `cd` to the target directory first, then run `dotenc env create`.
 ## Listing environments

@@ -58,6 +58,30 @@ describe("redacted Markdown report", () => {
 		expect(reportHasChanges(report)).toBe(true)
 	})
 
+	test("renders an identity change with unchanged variables and recipients", () => {
+		const report = canonicalizeReport({
+			schemaVersion: 1,
+			environments: [
+				{
+					path: ".env.preview.enc",
+					name: "preview",
+					status: "modified",
+					identityChanged: true,
+					variables: {
+						status: "available",
+						added: [],
+						changed: [],
+						removed: [],
+					},
+					access: emptyAccess,
+				},
+			],
+		})
+		const markdown = renderReport(report)
+		expect(markdown).toContain("Environment ID changed.")
+		expect(markdown).not.toContain("Data key rotated")
+	})
+
 	test("renders the target variable and access classifications", () => {
 		const report: EnvironmentDiffReport = {
 			schemaVersion: 1,

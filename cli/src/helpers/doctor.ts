@@ -6,8 +6,10 @@ import path from "node:path"
 import type { Environment } from "../schemas/environment"
 import { ENVIRONMENT_DIFF_LIMITS } from "../schemas/environmentDiffReport"
 import { buildAncestorChain } from "./buildAncestorChain"
+import { decryptData } from "./crypto"
 import { decryptDataKey } from "./decryptDataKey"
 import {
+	createDecryptEnvironmentDataContext,
 	createEnvironmentAccessProbeContext,
 	type EnvironmentAccessProbeContext,
 	type EnvironmentAccessProbeResult,
@@ -29,11 +31,17 @@ import { getKeyFingerprint } from "./getKeyFingerprint"
 import { type GetPrivateKeysResult, getPrivateKeys } from "./getPrivateKeys"
 import { homeConfigSchema } from "./homeConfig"
 import {
+	discoverOnePasswordKeyCandidates,
+	loadCachedOnePasswordPrivateKey,
+} from "./onePasswordKeyProvider"
+import {
 	type OnePasswordLocatorProbeResult,
 	probeOnePasswordLocator,
 } from "./onePasswordLocatorCache"
 import { parseEnvironmentDocument } from "./parseEnvironmentDocument"
 import { parseSpkiPublicKey } from "./parseSpkiPublicKey"
+import { replaceEnvironmentFile } from "./replaceEnvironmentFile"
+import { serializeWithNewEnvironmentId } from "./serializeWithNewEnvironmentId"
 import {
 	DOTENC_DIFF_CACHE_TEXTCONV,
 	DOTENC_DIFF_TEXTCONV,
@@ -101,6 +109,9 @@ export type DoctorFindingId =
 	| "config.permissions"
 	| "config.invalid"
 	| "config.permissions-unverified"
+	| "repository.legacy-format"
+	| "repository.migration-failed"
+	| "repository.duplicate-environment-id"
 	| "repository.envelope-invalid"
 	| "repository.recipient-orphaned"
 	| "repository.recipient-stale-alias"
@@ -124,7 +135,7 @@ export type DoctorPassedCheck = {
 
 export type DoctorReport = {
 	schemaVersion: typeof DOCTOR_REPORT_SCHEMA_VERSION
-	command: "doctor"
+	command: "doctor" | "doctor migrate"
 	complete: boolean
 	scope: {
 		mode: "effective" | "local" | "all"
@@ -1702,11 +1713,19 @@ const inspectLegacyCandidates = async (
 				continue
 			}
 			if (destinationInspection.status !== "valid") continue
+			const destinationEnvironment = destinationInspection.environment
+			// Reidentifying a copy preserves its data key. Distinct v3 IDs rule out a rename.
+			if (
+				source.environment.version === 3 &&
+				destinationEnvironment.version === 3 &&
+				source.environment.id !== destinationEnvironment.id
+			)
+				continue
 			try {
 				if (
 					await environmentDataKeysEqual(
 						source.environment,
-						destinationInspection.environment,
+						destinationEnvironment,
 						context,
 					)
 				) {
@@ -2194,14 +2213,25 @@ const inspectHomeConfiguration = async (
 	}
 }
 
-const inspectAllEnvelopes = async (
+type LegacyEnvironmentFile = {
+	name: string
+	filePath: string
+	relative: string
+	environment: Environment
+}
+
+const inspectEnvelopes = async (
 	paths: Set<string>,
 	projectRoot: string,
 	publicKeys: ProjectPublicKey[],
 	publicKeyInventoryComplete: boolean,
 	state: ReportState,
 	envelopeCache: EnvelopeInspectionCache,
+	auditRecipients: boolean,
+	requestedEnvironment: string | undefined,
 ) => {
+	const legacyFiles: LegacyEnvironmentFile[] = []
+	const pathsById = new Map<string, string[]>()
 	const aliasesByFingerprint = new Map<string, ProjectPublicKey[]>()
 	for (const key of publicKeys) {
 		const aliases = aliasesByFingerprint.get(key.fingerprint) ?? []
@@ -2238,6 +2268,27 @@ const inspectAllEnvelopes = async (
 			)
 			continue
 		}
+		if (inspection.environment.version === 3) {
+			const { id } = inspection.environment
+			const group = pathsById.get(id)
+			if (group) group.push(relative)
+			else pathsById.set(id, [relative])
+		} else {
+			const name = encryptedEnvironmentNameFromFileName(path.basename(filePath))
+			if (
+				name &&
+				validateEnvironmentName(name).valid &&
+				(!requestedEnvironment || requestedEnvironment === name)
+			) {
+				legacyFiles.push({
+					filePath,
+					name,
+					relative,
+					environment: inspection.environment,
+				})
+			}
+		}
+		if (!auditRecipients) continue
 		passed(
 			state,
 			"repository.envelope-valid",
@@ -2298,6 +2349,28 @@ const inspectAllEnvelopes = async (
 			)
 		}
 	}
+	for (const duplicates of pathsById.values()) {
+		if (duplicates.length < 2) continue
+		finding(
+			state,
+			"repository.duplicate-environment-id",
+			"error",
+			"environment ID",
+			"These files share a v3 environment ID. Choose the original, then run dotenc env reidentify -- <name> from each independent copy’s directory.",
+			{ paths: duplicates },
+		)
+	}
+	if (legacyFiles.length > 0) {
+		finding(
+			state,
+			"repository.legacy-format",
+			"info",
+			"environment format",
+			"Run dotenc doctor migrate with the same scope options to upgrade these legacy files to v3.",
+			{ paths: legacyFiles.map((file) => file.relative) },
+		)
+	}
+	return legacyFiles
 }
 
 const summarize = (
@@ -2324,9 +2397,10 @@ const summarize = (
 	}
 }
 
-export const createDoctorReport = async (
-	options: DoctorOptions = {},
-	dependencyOverrides: Partial<DoctorDependencies> = {},
+const scanDoctor = async (
+	options: DoctorOptions,
+	dependencyOverrides: Partial<DoctorDependencies>,
+	migrationCandidates?: LegacyEnvironmentFile[],
 ): Promise<DoctorReport> => {
 	if (options.localOnly && options.all) {
 		throw new DoctorInvocationError(
@@ -2599,7 +2673,7 @@ export const createDoctorReport = async (
 			"key.provider-cached",
 			"info",
 			"configured provider",
-			`${plural(providerMatchCount, "project fingerprint")} have cached provider locators. Doctor did not invoke the provider.`,
+			`${plural(providerMatchCount, "project fingerprint")} have cached provider locators. The diagnostic scan did not invoke the provider.`,
 		)
 	}
 
@@ -2718,15 +2792,18 @@ export const createDoctorReport = async (
 					recursive.incompletePaths,
 				)
 			}
-			await inspectAllEnvelopes(
-				environmentPaths,
-				projectRoot,
-				publicKeys,
-				publicKeyInventory.complete,
-				state,
-				envelopeCache,
-			)
 		}
+		const legacyFiles = await inspectEnvelopes(
+			environmentPaths,
+			projectRoot,
+			publicKeys,
+			publicKeyInventory.complete,
+			state,
+			envelopeCache,
+			options.all ?? false,
+			requestedEnvironment,
+		)
+		migrationCandidates?.push(...legacyFiles)
 		inspectInvalidEnvironmentNames(projectRoot, invalidEnvironmentPaths, state)
 
 		inspectGitIntegration(
@@ -2760,5 +2837,96 @@ export const createDoctorReport = async (
 		findings: state.findings,
 		passed: state.passed,
 		...summarize(state, options.strict ?? false),
+	}
+}
+
+export const createDoctorReport = (
+	options: DoctorOptions = {},
+	dependencyOverrides: Partial<DoctorDependencies> = {},
+) => scanDoctor(options, dependencyOverrides)
+
+export const migrateDoctorEnvironments = async (
+	options: DoctorOptions = {},
+): Promise<DoctorReport> => {
+	const candidates: LegacyEnvironmentFile[] = []
+	const scope = {
+		...options,
+		invocationDir: await fs.realpath(options.invocationDir ?? process.cwd()),
+	}
+	const before = await scanDoctor(scope, {}, candidates)
+	if (!candidates.length) {
+		if (before.complete && before.project && before.exitCode === 0) {
+			passed(
+				before,
+				"repository.format-current",
+				"environment format",
+				"No legacy files need migration in this scope.",
+			)
+		}
+		return {
+			...before,
+			command: "doctor migrate",
+			...summarize(before, options.strict ?? false),
+		}
+	}
+
+	const migrated: string[] = []
+	const failed: string[] = []
+	const context = createDecryptEnvironmentDataContext({
+		getPrivateKeys: () =>
+			getPrivateKeys({
+				environmentKeyErrorMode: "collect",
+				logError: () => {},
+				diagnosticReadOnly: true,
+				maxKeyBytes: MAX_PRIVATE_KEY_BYTES,
+			}),
+		decryptDataKey,
+		decryptData,
+		discoverOnePasswordKeyCandidates,
+		loadCachedOnePasswordPrivateKey,
+	})
+	try {
+		for (const file of candidates) {
+			try {
+				const content = await serializeWithNewEnvironmentId(
+					file.name,
+					file.environment,
+					context,
+				)
+				// A directory may have been replaced while waiting for an authorized key.
+				if ((await fs.realpath(file.filePath)) !== file.filePath)
+					throw new Error("Environment path changed.")
+				await replaceEnvironmentFile(file.filePath, content, file.environment)
+				migrated.push(file.relative)
+			} catch {
+				failed.push(file.relative)
+			}
+		}
+	} finally {
+		context.dispose()
+	}
+
+	const report = migrated.length ? await createDoctorReport(scope) : before
+	if (migrated.length)
+		passed(
+			report,
+			"repository.migrated",
+			"environment format",
+			`Upgraded ${plural(migrated.length, "environment file")} to v3.`,
+			migrated,
+		)
+	if (failed.length)
+		finding(
+			report,
+			"repository.migration-failed",
+			"error",
+			"environment format",
+			"Could not authenticate or save these files. Check the original names, key access and write permissions, then retry.",
+			{ paths: failed },
+		)
+	return {
+		...report,
+		command: "doctor migrate",
+		...summarize(report, options.strict ?? false),
 	}
 }

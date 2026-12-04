@@ -50,6 +50,11 @@ mock.module("../helpers/getEnvironmentByName", () => ({
 		encryptedContent: "synthetic-old-content",
 	}),
 }))
+mock.module("../helpers/replaceEnvironmentFile", () => ({
+	replaceEnvironmentFile: async () => {
+		if (failure === "write") throw new Error("synthetic write failure")
+	},
+}))
 mock.module("../helpers/environmentExists", () => ({
 	environmentExists: () => false,
 }))

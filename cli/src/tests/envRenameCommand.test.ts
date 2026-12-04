@@ -29,6 +29,7 @@ import { createDataKey, decryptData, encryptData } from "../helpers/crypto"
 import { decryptDataKey } from "../helpers/decryptDataKey"
 import { decryptEnvironmentData as decryptEnvironmentDataDefault } from "../helpers/decryptEnvironment"
 import { encryptDataKey } from "../helpers/encryptDataKey"
+import { environmentAad } from "../helpers/environmentFormat"
 import { getEnvironmentByPath } from "../helpers/getEnvironmentByPath"
 import { getKeyFingerprint } from "../helpers/getKeyFingerprint"
 import { prepareEnvironmentRename } from "../helpers/renameEnvironment"
@@ -148,7 +149,7 @@ describe("env rename", () => {
 	const readRenamed = async (directory: string, name: string) =>
 		getEnvironmentByPath(path.join(directory, `.env.${name}.enc`))
 
-	test("migrates a v1 envelope to v2 with destination-name AAD", async () => {
+	test("migrates a v1 envelope to v3 with ID-based AAD", async () => {
 		const source = await writeEnvironment(
 			workspace,
 			"alice",
@@ -170,7 +171,7 @@ describe("env rename", () => {
 
 		const destination = await readRenamed(workspace, "personal.alice")
 		expect(existsSync(source.filePath)).toBe(false)
-		expect(destination.version).toBe(2)
+		expect(destination.version).toBe(3)
 		expect(destination.keys).toEqual(source.environment.keys)
 		expect(destination.encryptedContent).not.toBe(
 			source.environment.encryptedContent,
@@ -189,7 +190,7 @@ describe("env rename", () => {
 				decryptData(
 					unwrapped,
 					Buffer.from(destination.encryptedContent, "base64"),
-					Buffer.from("personal.alice", "utf-8"),
+					environmentAad(destination, "personal.alice"),
 				),
 			).resolves.toBe(source.plaintext)
 			await expect(
@@ -205,7 +206,7 @@ describe("env rename", () => {
 		}
 	})
 
-	test("renames v2 only by decrypting with source AAD and re-encrypting with destination AAD", async () => {
+	test("authenticates the v2 source name and upgrades the renamed file to v3", async () => {
 		const source = await writeEnvironment(workspace, "alice", "VALUE=v2\n", 2)
 		await expect(
 			decryptData(
@@ -232,9 +233,16 @@ describe("env rename", () => {
 			decryptData(
 				source.dataKey,
 				Buffer.from(destination.encryptedContent, "base64"),
-				Buffer.from("personal.alice", "utf-8"),
+				environmentAad(destination, "personal.alice"),
 			),
 		).resolves.toBe(source.plaintext)
+		expect(destination.version).toBe(3)
+		const bytes = readFileSync(path.join(workspace, ".env.personal.alice.enc"))
+		delete process.env.DOTENC_PRIVATE_KEY_BASE64
+		await envRenameCommand("personal.alice", "preview", { yes: true })
+		expect(readFileSync(path.join(workspace, ".env.preview.enc"))).toEqual(
+			bytes,
+		)
 		source.dataKey.fill(0)
 	})
 
@@ -593,7 +601,7 @@ describe("env rename", () => {
 			decryptData(
 				source.dataKey,
 				Buffer.from(destination.encryptedContent, "base64"),
-				Buffer.from("personal.alice", "utf-8"),
+				environmentAad(destination, "personal.alice"),
 			),
 		).resolves.toBe(source.plaintext)
 		source.dataKey.fill(0)
@@ -758,7 +766,7 @@ describe("env rename", () => {
 				decryptData(
 					fixture.dataKey,
 					Buffer.from(destination.encryptedContent, "base64"),
-					Buffer.from("personal.alice", "utf-8"),
+					environmentAad(destination, "personal.alice"),
 				),
 			).resolves.toBe(fixture.plaintext)
 			fixture.dataKey.fill(0)

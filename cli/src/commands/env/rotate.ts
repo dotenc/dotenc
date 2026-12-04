@@ -61,6 +61,7 @@ export const rotateCommand = async (
 					)
 					await encryptEnvironment(envFile.name, content, {
 						baseDir: envFile.dir,
+						sourceEnvironment: envJson,
 					})
 					const label = path.relative(projectRoot, envFile.dir) || "."
 					console.log(`${chalk.green("✓")} ${envFile.name} (${label})`)
@@ -100,10 +101,14 @@ export const rotateCommand = async (
 		process.exit(1)
 	}
 
-	let currentContent!: string
+	let sourceEnvironment: Awaited<ReturnType<typeof getEnvironmentByPath>>
+	let currentContent: string
 	try {
-		const envJson = await getEnvironmentByPath(targetFilePath)
-		currentContent = await decryptEnvironmentData(environmentName, envJson)
+		sourceEnvironment = await getEnvironmentByPath(targetFilePath)
+		currentContent = await decryptEnvironmentData(
+			environmentName,
+			sourceEnvironment,
+		)
 	} catch (error) {
 		console.error(
 			error instanceof Error
@@ -116,6 +121,7 @@ export const rotateCommand = async (
 	try {
 		await encryptEnvironment(environmentName, currentContent, {
 			baseDir: targetDir,
+			sourceEnvironment,
 		})
 	} catch (error) {
 		console.error(

@@ -48,9 +48,10 @@ Notes:
   precise about guarantees, trade-offs, and the overall security model.
 - Clear owned data-key buffers in `finally` after encryption as well as decryption; validate success and failure paths without logging key bytes.
 - Keep `SECURITY.md` in sync with the implementation. Update it whenever you change cryptographic algorithms, key handling, file permissions, input validation, command execution, or the installation flow.
-- Encrypted environment names are cryptographic context, not just filenames.
-  Use `dotenc env rename <source> <destination>` for renames; never move an
-  `.env.*.enc` file directly or make `dotenc dev` mutate legacy profiles.
+- V3 binds the per-file UUIDv4 as AAD. Preserve it across saves and moves.
+  Legacy files upgrade on edit, rename, or explicit `doctor migrate`.
+  Keep plain doctor scans read-only. `dev` and `run` warn once on stderr when
+  loading legacy files. Doctor reports duplicate IDs and `env reidentify` repairs the selected copy.
 
 CLI packaging gotcha (important):
 
@@ -127,6 +128,7 @@ Coverage:
 - `README.md` — product purpose, security model, install methods, user workflows
 - `cli/README.md` — CLI-focused usage and distribution context
 - `SECURITY.md` — full cryptographic design, threat model, key material handling, and vulnerability reporting
+- [Environment format v3](docs/plans/environment-format-v3.md) covers ID-based AAD, filesystem renames, and legacy compatibility.
 - `docs/VSCODE.md` — extension behavior, prerequisites, and settings
 - `docs/plans/zed-extension.md` — Zed integration requirements and staged plan; native encrypted editing depends on public document/save APIs and a shared CLI revision/atomic-write contract. Task support alone is not native editing support.
 - The official operational skill is maintained separately in `dotenc/skills`; for dotenc development work, inspect and modify this repository directly instead of following consumer workflows from that skill.
@@ -135,7 +137,7 @@ Coverage:
 - `docs/plans/artifact-doctor.md` — artifact scanner contract, encoding/compression limits, redaction, and pre-release acceptance checks; keep incomplete scans distinct from successful scans.
 - Store per-run security reports, evidence, and operational review guidance
   outside this repository. Keep docs-site PR delivery separate.
-- `docs/plans/dotenc-doctor.md` — authoritative read-only doctor contract, finding and exit semantics, JSON redaction, and repair boundary.
+- `docs/plans/dotenc-doctor.md` — doctor diagnostics and opt-in format migration, finding and exit semantics, JSON redaction, and repair boundary.
 - `docs/plans/documentation-site.md` — docs framework decision, GitHub Pages integration, README migration, and skill-link compatibility.
 
 ## Release / Versioning Notes

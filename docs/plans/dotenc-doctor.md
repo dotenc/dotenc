@@ -20,6 +20,7 @@ dotenc doctor --local-only
 dotenc doctor --all
 dotenc doctor --json
 dotenc doctor --strict
+dotenc doctor migrate
 ```
 
 The default scope mirrors `dotenc dev`: project root through the current
@@ -114,9 +115,24 @@ payloads, wrapped keys, private-key material/paths, or raw provider exceptions.
   sources from Git before removing the destinations.
 - Access mismatch: suggest the appropriate grant workflow without applying it.
 
+### Duplicate environment identities
+
+Group valid v3 envelopes with the same ID within the selected scope. Report
+`repository.duplicate-environment-id` as an error with every conflicting
+project-relative path. A recursive `--all` scan includes siblings. A file copy
+duplicates the ID even when both filenames are valid and distinct. Keep
+diagnosis read-only. The user chooses the original and runs
+`dotenc env reidentify -- <name>` from each independent copy’s directory.
+The command authenticates the old ID and preserves plaintext and recipients.
+
 ## Repair Boundary
 
-The 0.14.0 release is read-only and has no `--fix`.
+Plain `dotenc doctor` previews eligible files. Run `dotenc doctor migrate` with
+the same scope flags to upgrade those legacy envelopes to v3. Migration
+authenticates each source, preserves its plaintext and recipient wrappers,
+and reports each successful or failed path.
+It may use a configured key provider. Repeating it skips current v3 files.
+The original 0.14.0 release shipped read-only diagnostics.
 
 A later `--fix` may repair deterministic clone-local configuration after
 confirmation, such as the Git diff driver and disabled textconv cache. It must

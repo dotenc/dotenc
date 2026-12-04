@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import {
+	copyFileSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
@@ -102,6 +103,38 @@ describe("doctor", () => {
 		},
 		TIMEOUT,
 	)
+
+	test("detects a copied environment and clears the error after reidentification", () => {
+		const original = path.join(workspace, ".env.personal.alice.enc")
+		const copy = path.join(workspace, ".env.alice.enc")
+		const before = readFileSync(original)
+		copyFileSync(original, copy)
+		try {
+			const inspect = () => runCli(home, workspace, ["doctor", "--all", "--json"])
+			const duplicated = inspect()
+			expect(duplicated.exitCode).toBe(1)
+			expect(JSON.parse(duplicated.stdout).findings).toContainEqual(
+				expect.objectContaining({
+					id: "repository.duplicate-environment-id",
+					paths: [".env.alice.enc", ".env.personal.alice.enc"],
+				}),
+			)
+			expect(runCli(home, workspace, ["env", "reidentify", "--", "alice"]).exitCode).toBe(0)
+			const repaired = inspect()
+			expect(repaired.exitCode).toBe(0)
+			expect(repaired.stdout).not.toContain("repository.duplicate-environment-id")
+			expect(repaired.stdout).not.toContain("legacy.partial-rename")
+			expect(readFileSync(original)).toEqual(before)
+			const decrypt = (name: string) => runCli(home, workspace, ["env", "decrypt", name, "--json"])
+			const source = decrypt("personal.alice")
+			const independent = decrypt("alice")
+			expect(source.exitCode).toBe(0)
+			expect(independent.exitCode).toBe(0)
+			expect(independent.stdout).toEqual(source.stdout)
+		} finally {
+			rmSync(copy, { force: true })
+		}
+	}, TIMEOUT)
 
 	test("mirrors effective and local-only nesting scope", () => {
 		const effective = runCli(home, nested, ["doctor", "--json"])

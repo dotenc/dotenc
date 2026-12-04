@@ -5,8 +5,13 @@ import chalk from "chalk"
 import { createDataKey, encryptData } from "../../helpers/crypto"
 import { encryptDataKey } from "../../helpers/encryptDataKey"
 import { environmentExists } from "../../helpers/environmentExists"
+import {
+	environmentAad,
+	newEnvironmentIdentity,
+} from "../../helpers/environmentFormat"
 import { getEnvironmentNameSuggestion } from "../../helpers/getEnvironmentNameSuggestion"
 import { getPublicKeys } from "../../helpers/getPublicKeys"
+import { serializeEnvironment } from "../../helpers/parseEnvironmentDocument"
 import { resolveProjectRoot } from "../../helpers/resolveProjectRoot"
 import { validateEnvironmentName } from "../../helpers/validateEnvironmentName"
 import { choosePublicKeyPrompt } from "../../prompts/choosePublicKey"
@@ -119,15 +124,16 @@ export const createCommand = async (
 
 	let environmentJson: Environment
 	try {
+		const identity = newEnvironmentIdentity()
 		const content = initialContent ?? `# ${environmentName} environment\n`
 		const encryptedContent = await encryptData(
 			dataKey,
 			content,
-			Buffer.from(environmentName, "utf-8"),
+			environmentAad(identity, environmentName),
 		)
 
 		environmentJson = {
-			version: 2,
+			...identity,
 			keys: [],
 			encryptedContent: encryptedContent.toString("base64"),
 		}
@@ -167,14 +173,10 @@ export const createCommand = async (
 	const environmentPath = path.join(targetDir, `.env.${environmentName}.enc`)
 
 	try {
-		await fs.writeFile(
-			environmentPath,
-			JSON.stringify(environmentJson, null, 2),
-			{
-				encoding: "utf-8",
-				flag: "wx",
-			},
-		)
+		await fs.writeFile(environmentPath, serializeEnvironment(environmentJson), {
+			encoding: "utf-8",
+			flag: "wx",
+		})
 	} catch (error) {
 		if (
 			error instanceof Error &&
