@@ -280,7 +280,9 @@ jobs:
       (github.event_name == 'workflow_dispatch' ||
       (inputs.publish == true && vars.AUR_PACKAGES_ENABLED == 'true'))
     runs-on: ubuntu-24.04
-    environment: linux-packages
+    environment:
+      name: linux-packages
+      deployment: false
     permissions:
       actions: read
       contents: read

@@ -53,7 +53,9 @@ jobs:
     if: inputs.validate_only == true || vars.LINUX_PACKAGES_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    environment: linux-packages
+    environment:
+      name: linux-packages
+      deployment: ${{ inputs.validate_only != true }}
     permissions:
       actions: read
       contents: write
