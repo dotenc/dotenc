@@ -63,10 +63,5 @@ export DOTENC_SKIP_UPDATE_CHECK=1
 
 ## Reference
 
-<<<<<<<< HEAD:docs/VSCODE.md
 - [Extension source and issues](https://github.com/dotenc/vscode-extension)
 - [CLI and workflow docs](https://github.com/dotenc/dotenc#readme)
-========
-- Repository: https://github.com/dotenc/dotenc
-- CLI and workflow docs: https://github.com/dotenc/dotenc#readme
->>>>>>>> aacc9b8 (Read the VS Code guide from the monorepo docs directory):vscode-extension/README.md

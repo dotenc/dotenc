@@ -17,6 +17,7 @@ Never weaken security for convenience. Within those guarantees, treat avoidable 
 - `website/` — marketing/docs website build; see `website/AGENTS.md` for design and validation guidance
 - `scripts/` — coverage merge/summary scripts used by root test coverage workflows
 - `docs/` — implementation references and deep dives (read only when relevant)
+- `docs-site/` — Astro Starlight public documentation; see `docs-site/AGENTS.md` for content sources and validation
 
 Notes:
 
