@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs"
 import fs from "node:fs/promises"
 import path from "node:path"
 import { parseSpkiPublicKey } from "./parseSpkiPublicKey"
+import { resolveProjectRoot } from "./resolveProjectRoot"
 import { validateKeyName } from "./validateKeyName"
 import { validatePublicKey } from "./validatePublicKey"
 
@@ -10,7 +12,8 @@ export const getPublicKeyByName = async (name: string) => {
 		throw new Error(keyNameValidation.reason)
 	}
 
-	const filePath = path.join(process.cwd(), ".dotenc", `${name}.pub`)
+	const projectRoot = resolveProjectRoot(process.cwd(), existsSync)
+	const filePath = path.join(projectRoot, ".dotenc", `${name}.pub`)
 	let publicKeyInput: string
 
 	try {

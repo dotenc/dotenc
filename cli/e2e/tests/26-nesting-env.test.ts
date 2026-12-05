@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { createMockEditor, generateEd25519Key, runCli } from "../helpers/cli"
+import { generateEd25519Key, runCli } from "../helpers/cli"
 
 const TIMEOUT = 30_000
 
@@ -10,6 +10,12 @@ describe("hierarchical env operations", () => {
 	let aliceHome: string
 	let workspace: string
 	let subdir: string
+
+	function runFrom(dir: string, args: string[]) {
+		const result = runCli(aliceHome, dir, args)
+		expect(result.exitCode, result.stderr).toBe(0)
+		return result.stdout.trim()
+	}
 
 	beforeAll(() => {
 		aliceHome = mkdtempSync(path.join(os.tmpdir(), "e2e-26-alice-"))
@@ -24,9 +30,11 @@ describe("hierarchical env operations", () => {
 		rmSync(workspace, { recursive: true, force: true })
 	})
 
-	test("init workspace at root", () => {
-		const result = runCli(aliceHome, workspace, ["init", "--name", "alice"])
-		expect(result.exitCode).toBe(0)
+	test("initialize the workspace and register both public keys at the root", () => {
+		runFrom(workspace, ["init", "--name", "alice"])
+		generateEd25519Key(aliceHome, { fileName: "id_carol" })
+		const carolKey = path.join(aliceHome, ".ssh", "id_carol")
+		runFrom(workspace, ["key", "add", "carol", "--from-ssh", carolKey])
 	}, TIMEOUT)
 
 	test("env create from workspace root creates at project root", () => {
@@ -100,29 +108,27 @@ describe("hierarchical env operations", () => {
 		expect(subdirCiphertextAfter).not.toBe(subdirCiphertextBefore)
 	}, TIMEOUT)
 
-	test("auth purge --yes revokes key from all nested env files", () => {
-		// Add a second key (carol) and grant it access to both staging files
-		generateEd25519Key(aliceHome, { fileName: "id_carol" })
+	test("auth grant and revoke from a subdirectory change only its environment", () => {
+		const rootFile = path.join(workspace, ".env.staging.enc")
+		const rootBefore = readFileSync(rootFile)
+		runFrom(subdir, ["auth", "grant", "staging", "carol"])
+		expect(runFrom(subdir, ["auth", "list", "staging"]).split(/\s+/)).toContain("carol")
+		expect(readFileSync(rootFile)).toEqual(rootBefore)
 
-		const carolKey = path.join(aliceHome, ".ssh", "id_carol")
-		runCli(aliceHome, workspace, ["key", "add", "carol", "--from-ssh", carolKey])
+		runFrom(subdir, ["auth", "revoke", "staging", "carol"])
+		expect(runFrom(subdir, ["auth", "list", "staging"])).toBe("alice")
+		expect(readFileSync(rootFile)).toEqual(rootBefore)
+	}, TIMEOUT)
 
-		// Grant carol access to root staging
-		runCli(aliceHome, workspace, ["auth", "grant", "staging", "carol"])
+	test("auth purge from a subdirectory revokes access across the project", () => {
+		for (const dir of [workspace, subdir]) {
+			runFrom(dir, ["auth", "grant", "staging", "carol"])
+		}
 
-		// Grant carol access to subdir staging separately
-		const editorScript = createMockEditor("")
-		void editorScript
-
-		// Purge carol — should revoke from both staging files
-		const result = runCli(aliceHome, workspace, [
-			"auth",
-			"purge",
-			"carol",
-			"--yes",
-		])
-		expect(result.exitCode).toBe(0)
-		// carol.pub should be deleted
+		runFrom(subdir, ["auth", "purge", "carol", "--yes"])
 		expect(existsSync(path.join(workspace, ".dotenc", "carol.pub"))).toBe(false)
+		for (const dir of [workspace, subdir]) {
+			expect(runFrom(dir, ["auth", "list", "staging"])).toBe("alice")
+		}
 	}, TIMEOUT)
 })

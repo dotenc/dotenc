@@ -11652,7 +11652,7 @@ var import_node_path = __toESM(require("node:path"), 1);
 var import_node_fs = require("node:fs");
 var import_promises = __toESM(require("node:fs/promises"), 1);
 // cli/package.json
-var version2 = "0.16.0";
+var version2 = "0.16.1";
 var dotenc = {
   environmentFormats: [1, 2, 3]
 };
