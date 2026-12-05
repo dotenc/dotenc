@@ -136,7 +136,9 @@ Coverage:
 - `docs/plans/zed-extension.md` — Zed integration requirements and staged plan; native encrypted editing depends on public document/save APIs and a shared CLI revision/atomic-write contract. Task support alone is not native editing support.
 - The official operational skill is maintained separately in `dotenc/skills`; for dotenc development work, inspect and modify this repository directly instead of following consumer workflows from that skill.
 - `scripts/coverage-summary.sh` and `scripts/merge-lcov.ts` — coverage aggregation details
-- `docs/` — implementation references and deep dives (e.g. `docs/NESTING.md`)
+- [CLI directory scope](docs/NESTING.md) covers project discovery and local
+  environments. Use `resolveProjectRoot` for project public keys and target
+  the invocation directory for single-environment grants and revocations.
 - `docs/plans/artifact-doctor.md` — artifact scanner contract, encoding/compression limits, redaction, and pre-release acceptance checks; keep incomplete scans distinct from successful scans.
 - Store per-run security reports, evidence, and operational review guidance
   outside this repository. Keep docs-site PR delivery separate.

@@ -1,6 +1,6 @@
 {
   "name": "@dotenc/cli",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "dotenc": {
     "environmentFormats": [1, 2, 3]
   },

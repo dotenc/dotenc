@@ -419,7 +419,12 @@ The command does not modify historical Git objects or copies outside that tree.
 
 ### Project Root Resolution
 
-When any dotenc command runs, it resolves the **project root** by walking ancestor directories from the current working directory, looking for a `.dotenc/` folder. Key material (public keys) is always read from and written to this resolved root, regardless of where the command was invoked. If no `.dotenc/` folder is found at any ancestor level, the command falls back to the current directory (which applies during `dotenc init` flows).
+To find project public keys, dotenc searches the current directory and its
+ancestors for the nearest project `.dotenc/` directory. Project discovery
+skips `~/.dotenc/`, which holds user configuration. Both `auth grant` and
+`auth revoke` resolve the named key in that project and update the encrypted
+environment in the current directory. First-time `dotenc init` creates the
+project in the current directory.
 
 ### Initialization and Clone-Local Git Integration
 
@@ -1066,8 +1071,8 @@ implementation actions in `actions/`, which are thin wrappers around the dotenc
 CLI:
 
 - `actions/setup` installs `@dotenc/cli` through npm. Its default is the exact
-  CLI package version shipped with this repository (`0.16.0`), not npm's
-  mutable `latest` tag. Pin the action ref to a commit when workflows also need
+  CLI package version shipped with this repository (`0.16.1`). Pin the
+  action ref to a commit when workflows also need
   an immutable action implementation.
 - `actions/run` writes the requested command to a temporary script and executes
   it through `dotenc run --strict` by default. The CLI strips
