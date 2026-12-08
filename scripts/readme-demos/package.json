@@ -20,7 +20,7 @@
 		"js-yaml": "^3.15.2",
 		"undici": "^7.30.2",
 		"@homebridge/node-pty-prebuilt-multiarch": "0.14.1",
-		"axios": "1.20.0",
+		"axios": "1.22.0",
 		"argparse": "2.0.1",
 		"follow-redirects": "1.16.2"
 	},
