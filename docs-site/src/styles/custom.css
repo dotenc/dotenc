@@ -23,7 +23,7 @@
 }
 h1, h2, h3, .site-title { letter-spacing: -0.035em; }
 h1 { font-weight: 800; line-height: 1.15; }
-.site-title { font-weight: 800; color: var(--sl-color-white); }
+.site-title { gap: 0.5rem; font-weight: 800; color: var(--sl-color-white); }
 .site-title img { height: 2rem; width: 2rem; padding: 0.25rem; background: #0749f5; border-radius: 0.45rem; box-sizing: content-box; }
 .social-icons a { color: var(--sl-color-gray-2); }
 .social-icons a:hover { color: var(--sl-color-white); }
