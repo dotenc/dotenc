@@ -45,6 +45,8 @@ The installer selects a supported package manager for your system. To review
 the script first or install manually with APT, RPM, APK, AUR, Homebrew, Scoop,
 npm, a standalone binary, or an OCI image, see the
 [installation guide](https://dotenc.org/docs/getting-started/installation/).
+The npm CLI requires Node.js 22 or newer. For the December 2026 Node security
+fixes, use at least 22.24.0, 24.24.0, or 26.15.0 in the respective release line.
 
 ## AI agents
 

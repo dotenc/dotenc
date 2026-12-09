@@ -4,6 +4,7 @@ import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import chalk from "chalk"
+import { hasEncryptedPublicPemHeaders } from "../../helpers/hasEncryptedPublicPemHeaders"
 import { isPassphraseProtected } from "../../helpers/isPassphraseProtected"
 import { parseOpenSSHPrivateKey } from "../../helpers/parseOpenSSHKey"
 import { parseOpenSSHPublicKey } from "../../helpers/parseOpenSSHPublicKey"
@@ -41,8 +42,18 @@ async function importKey(
 	content: string,
 	invalidFormat: string,
 ): Promise<KeyObject> {
+	if (content.includes("\0")) {
+		console.error("NUL bytes are unsupported in key input.")
+		process.exit(1)
+	}
+
 	const sshPublic = openSshPublicInput(content)
 	if (sshPublic) return sshPublic
+
+	if (hasEncryptedPublicPemHeaders(content)) {
+		console.error("Encrypted public PEM headers are unsupported.")
+		process.exit(1)
+	}
 
 	if (isPassphraseProtected(content)) {
 		const passphrase = process.env.DOTENC_PRIVATE_KEY_PASSPHRASE
@@ -177,6 +188,12 @@ export const keyAddCommand = async (nameArg?: string, options?: Options) => {
 			}
 
 			try {
+				if (publicKeyInput.includes("\0")) {
+					throw new Error("NUL bytes are unsupported in public keys.")
+				}
+				if (hasEncryptedPublicPemHeaders(publicKeyInput)) {
+					throw new Error("Encrypted public PEM headers are unsupported.")
+				}
 				publicKey =
 					openSshPublicInput(publicKeyInput) ??
 					crypto.createPublicKey(publicKeyInput)

@@ -13,12 +13,12 @@ updating the lockfile.
 ## Prerequisites
 
 - Bun 1.4.5
-- Node 24.22.3 or newer in the 24.x LTS line active on `PATH` (for Terminalizer's native PTY)
+- Node 24.24.0 or newer in the 24.x LTS line active on `PATH` (for Terminalizer's native PTY)
 - WebP tools (`gif2webp` and `webpmux`; installed by Homebrew's `webp` formula)
 - `git`, `ssh-keygen`, `nano`, and `expect`
 - A real terminal/TTY when recording
 
-Install the pinned authoring dependency with Node 24.22.3 or newer in the 24.x LTS line active:
+Install the pinned authoring dependency with Node 24.24.0 or newer in the 24.x LTS line active:
 
 ```bash
 bun install --cwd scripts/readme-demos --frozen-lockfile
@@ -74,7 +74,7 @@ The committed outputs are:
 
 ### Dependency security overrides
 
-Electron is pinned to 43.8.13, which incorporates Node 24.22.3 security fixes. The `argparse`
+Electron is pinned to 43.8.13, which incorporates earlier Node 24.22.3 security fixes; it does not yet incorporate the December 2026 Node 24.24.0 fixes. This is a local demo renderer, not a shipped CLI runtime. The `argparse`
 2.0.1 override removes the unpatched `sprintf-js` dependency from js-yaml 3's
 CLI without replacing Terminalizer's YAML API. `bun run test` exercises the
 legacy argument aliases, conversions and error paths; validate rendering when
