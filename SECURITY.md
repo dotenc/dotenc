@@ -1071,7 +1071,7 @@ implementation actions in `actions/`, which are thin wrappers around the dotenc
 CLI:
 
 - `actions/setup` installs `@dotenc/cli` through npm. Its default is the exact
-  CLI package version shipped with this repository (`0.16.1`). Pin the
+  CLI package version shipped with this repository (`0.17.0`). Pin the
   action ref to a commit when workflows also need
   an immutable action implementation.
 - `actions/run` writes the requested command to a temporary script and executes
@@ -1257,14 +1257,14 @@ runtimes. Neither a notice nor a dotenc update patches the user's Node or OS.
 ### Node.js authoring runtime
 
 CI and publication Node steps use the reviewed `.node-version` baseline
-(24.22.3). README demo authoring requires Node 24.22.3 or a newer 24.x patch
+(24.24.0). README demo authoring requires Node 24.24.0 or a newer 24.x patch
 and a compatible native PTY. This replaces the obsolete Node 16 authoring
 requirement. npm users supply and patch their own Node.js runtime; this build
 pin does not upgrade that runtime or the Node runtime hosted by GitHub Actions.
 The [November 2026 Node security release](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases)
 fixes server-side HTTP/2, HTTPS, TLS and proxy-error issues. dotenc does not
 start an HTTP/TLS server; no direct server exploit path was found in the CLI.
-The updated authoring pin does not patch older Node installations used for npm.
+The [December 2026 Node security releases](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases) fix HTTP/2, TLS, HTTPS, public-key parsing, proxy-error redaction and bundled dependencies. The CLI does not start an HTTP/TLS server or use TLS client certificates. A crafted public PEM can hang older Node runtimes during native parsing; `key add` therefore rejects encrypted public PEM headers and NUL bytes before invoking that parser. npm installations require Node.js 22 or newer, with a runtime check before the CLI loads. This major-version minimum is a support boundary, not a claim that older 22.x, 24.x, or 26.x patches are secure. Use at least 22.24.0, 24.24.0, or 26.15.0 respectively to receive the December fixes. This repository pin does not patch older Node installations used for npm.
 
 ## Known Limitations
 

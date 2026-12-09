@@ -1,6 +1,6 @@
 {
   "name": "@dotenc/cli",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "dotenc": {
     "environmentFormats": [1, 2, 3]
   },
@@ -8,6 +8,9 @@
   "author": "Ivan Filho <i@ivanfilho.com>",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "bin": {
     "dotenc": "./dist/cli.js"
   },

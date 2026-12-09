@@ -91,6 +91,11 @@ scoop install dotenc
 npm install -g @dotenc/cli
 ```
 
+The npm CLI requires Node.js 22 or newer. To include the December 2026
+security fixes, use at least Node.js 22.24.0, 24.24.0, or 26.15.0 in the
+respective release line. Standalone binaries and OCI images include their own
+runtime.
+
 ### Docker or another OCI runtime
 
 ```sh

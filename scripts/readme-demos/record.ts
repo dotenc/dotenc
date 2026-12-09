@@ -32,23 +32,22 @@ async function recordScene(scene: Scene) {
 	const temporaryRoot = await fs.mkdtemp(
 		path.join(os.tmpdir(), `dotenc-readme-${scene}-`),
 	)
-	await fs.chmod(temporaryRoot, 0o700)
-	const temporaryHome = path.join(temporaryRoot, "home")
-	const projectDir = path.join(temporaryRoot, "project")
-	const sentinelPath = path.join(temporaryRoot, "complete")
-	const temporaryRecordingBase = path.join(temporaryRoot, scene)
-	const temporaryRecording = `${temporaryRecordingBase}.yml`
-	await fs.mkdir(temporaryHome, { recursive: true, mode: 0o700 })
-	await fs.mkdir(projectDir, { recursive: true, mode: 0o700 })
-
-	const env = await createToolEnvironment(temporaryHome, {
-		DOTENC_DEMO_HOME: temporaryHome,
-		DOTENC_DEMO_PROJECT: projectDir,
-		DOTENC_DEMO_SENTINEL: sentinelPath,
-	})
-	assertTerminalizer(env)
-
 	try {
+		await fs.chmod(temporaryRoot, 0o700)
+		const temporaryHome = path.join(temporaryRoot, "home")
+		const projectDir = path.join(temporaryRoot, "project")
+		const sentinelPath = path.join(temporaryRoot, "complete")
+		const temporaryRecordingBase = path.join(temporaryRoot, scene)
+		const temporaryRecording = `${temporaryRecordingBase}.yml`
+		await fs.mkdir(temporaryHome, { recursive: true, mode: 0o700 })
+		await fs.mkdir(projectDir, { recursive: true, mode: 0o700 })
+
+		const env = await createToolEnvironment(temporaryHome, {
+			DOTENC_DEMO_HOME: temporaryHome,
+			DOTENC_DEMO_PROJECT: projectDir,
+			DOTENC_DEMO_SENTINEL: sentinelPath,
+		})
+		assertTerminalizer(env)
 		console.log(`Recording ${scene}...`)
 		const command = [
 			process.execPath,
