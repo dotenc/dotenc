@@ -644,6 +644,67 @@ describe("keyAddCommand", () => {
 		expect(writes.size).toBe(0)
 	})
 
+	test("rejects encrypted public PEM before native parsing from a file", async () => {
+		const keyFile = "/tmp/encrypted-public.pem"
+		const crafted =
+			"-----BEGIN X509 CERTIFICATE-----\nProc-Type:4,ENCRYPTED\nDEK-Info: AES-128-CBC,00000000000000000000000000000000\n\nAQ==\n-----END X509 CERTIFICATE-----"
+		existingSyncSetup([path.join(CWD, ".dotenc"), keyFile])
+		readableFiles.set(keyFile, crafted)
+		using error = spyOn(console, "error").mockImplementation(() => {})
+		using exit = spyOn(process, "exit").mockImplementation((code): never => {
+			throw new Error(`exit(${code})`)
+		})
+		using createPublicKey = spyOn(crypto, "createPublicKey")
+		await expect(keyAddCommand("alice", { fromFile: keyFile })).rejects.toThrow(
+			"exit(1)",
+		)
+		expect(error).toHaveBeenCalledWith(
+			expect.stringContaining("Encrypted public PEM headers"),
+		)
+		expect(createPublicKey).not.toHaveBeenCalled()
+		expect(writes.size).toBe(0)
+		void exit
+	})
+
+	test("rejects a NUL PEM label from a file before native parsing", async () => {
+		const keyFile = "/tmp/nul-public.pem"
+		const crafted =
+			"-----BEGIN CERTIFICATE\0-----\nProc-Type:4,ENCRYPTED\nDEK-Info: AES-128-CBC,00000000000000000000000000000000\n\nAQ==\n-----END CERTIFICATE-----"
+		existingSyncSetup([path.join(CWD, ".dotenc"), keyFile])
+		readableFiles.set(keyFile, crafted)
+		using error = spyOn(console, "error").mockImplementation(() => {})
+		using _exit = spyOn(process, "exit").mockImplementation((code): never => {
+			throw new Error(`exit(${code})`)
+		})
+		using createPublicKey = spyOn(crypto, "createPublicKey")
+		await expect(keyAddCommand("alice", { fromFile: keyFile })).rejects.toThrow(
+			"exit(1)",
+		)
+		expect(error).toHaveBeenCalledWith(
+			expect.stringContaining("NUL bytes are unsupported"),
+		)
+		expect(createPublicKey).not.toHaveBeenCalled()
+		expect(writes.size).toBe(0)
+	})
+
+	test("rejects a NUL PEM label before native parsing when pasted", async () => {
+		inputKeyPromptMock.mockResolvedValue(
+			"-----BEGIN CERTIFICATE\0-----\nProc-Type:4,ENCRYPTED\n\nAQ==\n-----END CERTIFICATE-----",
+		)
+		using error = spyOn(console, "error").mockImplementation(() => {})
+		using exit = spyOn(process, "exit").mockImplementation((code): never => {
+			throw new Error(`exit(${code})`)
+		})
+		using createPublicKey = spyOn(crypto, "createPublicKey")
+		await expect(keyAddCommand("alice")).rejects.toThrow("exit(1)")
+		expect(error).toHaveBeenCalledWith(
+			expect.stringContaining("NUL bytes are unsupported"),
+		)
+		expect(createPublicKey).not.toHaveBeenCalled()
+		expect(writes.size).toBe(0)
+		void exit
+	})
+
 	test("interactive paste rejects unrecognized content", async () => {
 		inputKeyPromptMock.mockResolvedValue("invalid public key")
 		using error = spyOn(console, "error").mockImplementation(() => {})
