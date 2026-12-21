@@ -1071,7 +1071,7 @@ implementation actions in `actions/`, which are thin wrappers around the dotenc
 CLI:
 
 - `actions/setup` installs `@dotenc/cli` through npm. Its default is the exact
-  CLI package version shipped with this repository (`0.17.0`). Pin the
+  CLI package version shipped with this repository (`0.17.1`). Pin the
   action ref to a commit when workflows also need
   an immutable action implementation.
 - `actions/run` writes the requested command to a temporary script and executes
@@ -1208,7 +1208,7 @@ provider-specific runbook for that provider's own runner.
 
 ## Build Runtime
 
-Development, CI, container builds, and standalone compilation pin Bun 1.4.5.
+Development, CI, container builds, and standalone compilation pin Bun 1.5.0.
 The root text `bun.lock` records the dependency graph for reproducible installs.
 Standalone releases embed the Bun runtime used at compilation; updating the
 build pin does not update binaries already installed by users. Those receive

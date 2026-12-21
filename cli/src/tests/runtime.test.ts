@@ -20,6 +20,6 @@ describe("CLI runtime support", () => {
 	})
 
 	test("preserves standalone Bun binary behavior", () => {
-		expect(isSupportedCliRuntime({ node: "20.0.0", bun: "1.4.5" })).toBe(true)
+		expect(isSupportedCliRuntime({ node: "20.0.0", bun: "1.5.0" })).toBe(true)
 	})
 })
