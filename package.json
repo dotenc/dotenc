@@ -44,6 +44,8 @@
 		"source-map-js": "1.2.2",
 		"enhanced-resolve": "5.24.4",
 		"inline-style-parser": "0.2.9",
-		"css-what": "8.1.0"
+		"css-what": "8.1.0",
+		"css-select": "7.0.0",
+		"domutils": "4.1.0"
 	}
 }
