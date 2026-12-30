@@ -295,7 +295,10 @@ format changes are tied to the image distribution path.
 
 The October 26 security baseline also requires Debian `ca-certificates >=20250419+deb13u1` and Alpine `ca-certificates`/`ca-certificates-bundle >=20261020-r0`, available for both architectures, to remove compromised eMudhra trust anchors. Bun 1.5.0 embedded in the current CLI independently updates its bundled trust store and blocks the compromised intermediate public keys. System trust and embedded-runtime trust are separate surfaces.
 
-Alpine `musl` and `musl-utils` must also be at least `1.2.6-r3` for CVE-2026-107891. Vendor security metadata and main indexes confirm that revision on amd64 and arm64; published images from 0.15.3 onward contain it.
+Alpine builds require `musl` and `musl-utils` at `1.2.6-r5` or later.
+This includes [additional fixes for CVE-2026-107891](https://github.com/alpinelinux/aports/commit/a04afeaa2334cae752f1edc90c79a828948c82e7)
+and the [network interface enumeration fix for OVE-20261229-0001](https://github.com/alpinelinux/aports/commit/440576dfec0247bbf8648a7403ee55780f5d821d).
+Check the packages in the image digest you deploy with `apk list --installed musl musl-utils`.
 
 Alpine's `10.3_p1-r2` OpenSSH package backports the
 [server authentication fix](https://alpinelinux.org/posts/2026-11-05-openssh-password-authentication-bypass/)
