@@ -46,8 +46,8 @@ case "$ID:$VERSION_ID" in
 		require_debian_version liblzma5 '5.8.1-1+deb13u2'
 		;;
 	alpine:3.24.*)
-		require_alpine_version musl '1.2.6-r3'
-		require_alpine_version musl-utils '1.2.6-r3'
+		require_alpine_version musl '1.2.6-r5'
+		require_alpine_version musl-utils '1.2.6-r5'
 		require_alpine_version ca-certificates '20261020-r0'
 		require_alpine_version ca-certificates-bundle '20261020-r0'
 		require_alpine_version zlib '1.4-r0'
